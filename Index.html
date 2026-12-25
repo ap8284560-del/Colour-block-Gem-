@@ -1,0 +1,3367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>Color Block Jam — Sorting Puzzle</title>
+<style>
+  :root {
+    --bg-a: #EEF3FF;
+    --bg-b: #FDF2F8;
+    --bg-c: #ECFEFF;
+    --card: #FFFFFF;
+    --ink: #1E293B;
+    --muted: #64748B;
+    --tray: #242B42;
+    --tray-cell: #2E3754;
+    --tray-cell-alt: #2A324D;
+    --gold: #F59E0B;
+    --accent: #6366F1;
+    --success: #10B981;
+    --danger: #EF4444;
+    --shadow-lg: 0 18px 40px -12px rgba(30, 41, 59, 0.22);
+    --shadow-md: 0 8px 20px -6px rgba(30, 41, 59, 0.16);
+    --shadow-btn: 0 4px 0 rgba(15, 23, 42, 0.12);
+    --radius-xl: 24px;
+    --radius-lg: 18px;
+    --radius-md: 14px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    touch-action: none;
+    background: linear-gradient(155deg, var(--bg-a) 0%, var(--bg-b) 50%, var(--bg-c) 100%);
+    color: var(--ink);
+  }
+
+  /* Soft ambient background shapes */
+  .bg-blobs {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 0;
+  }
+  .bg-blob {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(50px);
+    opacity: 0.45;
+  }
+  .bg-blob.b1 { width: 260px; height: 260px; background: #A5B4FC; top: -70px; left: -60px; }
+  .bg-blob.b2 { width: 280px; height: 280px; background: #FBCFE8; bottom: -80px; right: -60px; }
+  .bg-blob.b3 { width: 220px; height: 220px; background: #99F6E4; top: 45%; left: 55%; opacity: 0.3; }
+
+  /* 9:16 mobile portrait shell centered on desktop */
+  .app-shell {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    height: 100dvh;
+    max-width: 460px;
+    margin: 0 auto;
+    padding: max(10px, env(safe-area-inset-top)) 14px max(12px, env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  /* ---------- TOP HUD ---------- */
+  .hud-top {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .hud-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--card);
+    border-radius: 999px;
+    padding: 7px 13px;
+    box-shadow: var(--shadow-md), inset 0 -2px 0 rgba(15, 23, 42, 0.06);
+    border: 1.5px solid rgba(255, 255, 255, 0.9);
+    font-weight: 800;
+    font-size: 14px;
+    letter-spacing: 0.01em;
+    color: var(--ink);
+  }
+
+  .level-pill {
+    background: linear-gradient(135deg, #6366F1, #8B5CF6);
+    color: #fff;
+    border: none;
+    box-shadow: 0 6px 16px -4px rgba(99, 102, 241, 0.55), inset 0 -3px 0 rgba(0, 0, 0, 0.16);
+    padding: 7px 15px;
+    font-size: 14px;
+  }
+  .level-pill .lvl-label {
+    opacity: 0.85;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .coin-pill {
+    padding: 6px 13px 6px 8px;
+  }
+  .coin-icon {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: linear-gradient(145deg, #FFE066, #F59E0B);
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+    color: #78350F;
+    font-weight: 900;
+    box-shadow: inset 0 -2px 0 rgba(180, 83, 9, 0.35), 0 2px 4px rgba(245, 158, 11, 0.35);
+  }
+
+  .hud-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .icon-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: none;
+    background: var(--card);
+    color: var(--ink);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    box-shadow: var(--shadow-md), inset 0 -2.5px 0 rgba(15, 23, 42, 0.08);
+    transition: transform 0.12s ease, background 0.15s ease;
+    padding: 0;
+  }
+  .icon-btn:active {
+    transform: translateY(2px) scale(0.95);
+  }
+  .icon-btn svg {
+    width: 19px;
+    height: 19px;
+  }
+  .icon-btn.muted {
+    color: #94A3B8;
+  }
+
+  /* ---------- STATUS + HOLDING SLOT BAR ---------- */
+  .mid-bar {
+    width: 100%;
+    display: flex;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .stats-stack {
+    flex: 1;
+    display: flex;
+    gap: 8px;
+  }
+
+  .stat-card {
+    flex: 1;
+    background: rgba(255, 255, 255, 0.9);
+    border-radius: 16px;
+    padding: 6px 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 6px 14px -6px rgba(30, 41, 59, 0.12), inset 0 -2px 0 rgba(15, 23, 42, 0.05);
+    border: 1.5px solid rgba(255,255,255,0.95);
+    transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease;
+  }
+  .stat-card.warn {
+    background: #FEF2F2;
+    border-color: #FCA5A5;
+    animation: pulseWarn 0.8s ease-in-out infinite alternate;
+  }
+  @keyframes pulseWarn {
+    from { transform: scale(1); }
+    to { transform: scale(1.03); }
+  }
+  .stat-label {
+    font-size: 10px;
+    font-weight: 800;
+    color: var(--muted);
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    line-height: 1;
+  }
+  .stat-value {
+    font-size: 19px;
+    font-weight: 900;
+    color: var(--ink);
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+  }
+  .stat-card.warn .stat-value {
+    color: var(--danger);
+  }
+
+  /* Extra Holding Slot (Rewarded Ad Hook #1) */
+  .hold-slot {
+    width: 118px;
+    border-radius: 16px;
+    background: linear-gradient(145deg, #FFFBEB, #FEF3C7);
+    border: 2px dashed #F59E0B;
+    box-shadow: 0 6px 14px -6px rgba(245, 158, 11, 0.3), inset 0 -2px 0 rgba(217, 119, 6, 0.15);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 8px;
+    cursor: pointer;
+    position: relative;
+    transition: transform 0.15s ease, box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+  }
+  .hold-slot:active {
+    transform: scale(0.96);
+  }
+  .hold-slot.unlocked {
+    background: rgba(255, 255, 255, 0.94);
+    border: 2px solid #CBD5E1;
+    box-shadow: 0 6px 14px -6px rgba(30, 41, 59, 0.14), inset 0 2px 6px rgba(15, 23, 42, 0.06);
+  }
+  .hold-slot.drag-over {
+    transform: scale(1.06);
+    border-color: #10B981;
+    background: #ECFDF5;
+    box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.25), 0 10px 20px -6px rgba(16, 185, 129, 0.35);
+  }
+  .hold-slot.has-piece {
+    border-color: #6366F1;
+    border-style: solid;
+    background: linear-gradient(145deg, #EEF2FF, #FFFFFF);
+  }
+  .hold-slot.placing {
+    border-color: #10B981;
+    box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.28);
+    animation: pulseSlot 0.8s ease-in-out infinite alternate;
+  }
+  @keyframes pulseSlot {
+    from { transform: scale(1); }
+    to { transform: scale(1.04); }
+  }
+  .hold-slot .ad-chip {
+    position: absolute;
+    top: -7px;
+    right: -4px;
+    background: linear-gradient(135deg, #F59E0B, #EA580C);
+    color: #fff;
+    font-size: 9px;
+    font-weight: 900;
+    padding: 2px 6px;
+    border-radius: 999px;
+    letter-spacing: 0.04em;
+    box-shadow: 0 3px 8px rgba(234, 88, 12, 0.45);
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+  .hold-slot-title {
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #B45309;
+    line-height: 1.1;
+  }
+  .hold-slot.unlocked .hold-slot-title {
+    color: #64748B;
+  }
+  .hold-slot-body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    margin-top: 2px;
+    min-height: 26px;
+  }
+  .hold-slot-sub {
+    font-size: 11px;
+    font-weight: 800;
+    color: #92400E;
+  }
+  .hold-slot.unlocked .hold-slot-sub {
+    color: #94A3B8;
+    font-size: 10px;
+  }
+  .hold-preview-canvas {
+    width: 44px;
+    height: 30px;
+    display: block;
+  }
+
+  /* ---------- CONTEXT BANNER (Hammer / Hold Place / Tutorial) ---------- */
+  .banner-wrap {
+    width: 100%;
+    height: 26px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .context-banner {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 800;
+    background: #1E293B;
+    color: #FFFFFF;
+    box-shadow: 0 6px 14px -4px rgba(15, 23, 42, 0.35);
+    opacity: 0;
+    transform: translateY(4px) scale(0.95);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    pointer-events: none;
+  }
+  .context-banner.show {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    pointer-events: auto;
+  }
+  .context-banner.hammer {
+    background: linear-gradient(135deg, #EF4444, #DC2626);
+  }
+  .context-banner.place {
+    background: linear-gradient(135deg, #10B981, #059669);
+  }
+  .context-banner.info {
+    background: linear-gradient(135deg, #6366F1, #8B5CF6);
+  }
+  .banner-cancel {
+    background: rgba(255,255,255,0.22);
+    border: none;
+    color: #fff;
+    font-weight: 900;
+    font-size: 11px;
+    border-radius: 999px;
+    padding: 1px 7px;
+    cursor: pointer;
+    margin-left: 2px;
+  }
+
+  /* ---------- BOARD STAGE ---------- */
+  .board-stage {
+    position: relative;
+    width: 100%;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .board-frame {
+    position: relative;
+    display: grid;
+    place-items: center;
+    border-radius: 26px;
+    background: #FFFFFF;
+    box-shadow:
+      0 22px 44px -14px rgba(30, 41, 59, 0.28),
+      0 6px 0 rgba(203, 213, 225, 0.85),
+      inset 0 2px 0 rgba(255, 255, 255, 1);
+    padding: 2px;
+    transition: box-shadow 0.2s ease;
+  }
+  .board-frame.hammer-active {
+    box-shadow:
+      0 0 0 4px rgba(239, 68, 68, 0.55),
+      0 22px 44px -14px rgba(239, 68, 68, 0.35),
+      0 6px 0 rgba(252, 165, 165, 0.9);
+  }
+  .board-frame.place-active {
+    box-shadow:
+      0 0 0 4px rgba(16, 185, 129, 0.55),
+      0 22px 44px -14px rgba(16, 185, 129, 0.35),
+      0 6px 0 rgba(110, 231, 183, 0.9);
+  }
+
+  canvas#gameCanvas {
+    display: block;
+    border-radius: 24px;
+    touch-action: none;
+    cursor: grab;
+  }
+  canvas#gameCanvas:active {
+    cursor: grabbing;
+  }
+  .board-frame.hammer-active canvas#gameCanvas {
+    cursor: crosshair;
+  }
+
+  /* ---------- BOTTOM BOOSTERS ---------- */
+  .boosters-bar {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    padding-top: 2px;
+  }
+
+  .booster-btn {
+    position: relative;
+    border: none;
+    border-radius: 20px;
+    padding: 10px 6px 9px;
+    background: var(--card);
+    color: var(--ink);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    cursor: pointer;
+    box-shadow:
+      0 10px 20px -8px rgba(30, 41, 59, 0.2),
+      0 4px 0 #CBD5E1,
+      inset 0 2px 0 rgba(255, 255, 255, 1);
+    transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.15s ease;
+  }
+  .booster-btn:active {
+    transform: translateY(3px);
+    box-shadow: 0 3px 10px -4px rgba(30, 41, 59, 0.2), 0 1px 0 #CBD5E1;
+  }
+  .booster-btn.active {
+    background: linear-gradient(145deg, #FEF2F2, #FEE2E2);
+    box-shadow: 0 0 0 3px #EF4444, 0 8px 18px -6px rgba(239, 68, 68, 0.4), 0 4px 0 #FCA5A5;
+  }
+  .booster-btn.disabled {
+    opacity: 0.55;
+  }
+  .booster-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    font-size: 18px;
+    color: #fff;
+    box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.18), 0 4px 8px rgba(0,0,0,0.12);
+  }
+  .booster-undo .booster-icon { background: linear-gradient(145deg, #60A5FA, #2563EB); }
+  .booster-shuffle .booster-icon { background: linear-gradient(145deg, #C084FC, #7C3AED); }
+  .booster-hammer .booster-icon { background: linear-gradient(145deg, #FB7185, #E11D48); }
+
+  .booster-name {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--ink);
+    letter-spacing: 0.01em;
+  }
+  .booster-badge {
+    position: absolute;
+    top: -6px;
+    right: -4px;
+    min-width: 24px;
+    height: 22px;
+    padding: 0 6px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    color: #fff;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.22);
+    border: 2px solid #fff;
+  }
+  .booster-badge.free {
+    background: linear-gradient(135deg, #10B981, #059669);
+  }
+  .booster-badge.ad {
+    background: linear-gradient(135deg, #F59E0B, #EA580C);
+  }
+
+  /* ---------- MODALS & AD OVERLAY ---------- */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: rgba(15, 23, 42, 0.56);
+    backdrop-filter: blur(7px);
+    -webkit-backdrop-filter: blur(7px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease;
+  }
+  .overlay.show {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .modal {
+    width: 100%;
+    max-width: 340px;
+    background: #FFFFFF;
+    border-radius: 28px;
+    padding: 24px 22px 20px;
+    text-align: center;
+    box-shadow: 0 28px 60px -12px rgba(15, 23, 42, 0.45), inset 0 -5px 0 rgba(203, 213, 225, 0.5);
+    transform: translateY(18px) scale(0.92);
+    transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .overlay.show .modal {
+    transform: translateY(0) scale(1);
+  }
+
+  .modal-emoji {
+    width: 68px;
+    height: 68px;
+    margin: -50px auto 10px;
+    border-radius: 22px;
+    display: grid;
+    place-items: center;
+    font-size: 34px;
+    background: linear-gradient(145deg, #FFE066, #F59E0B);
+    box-shadow: 0 12px 24px -6px rgba(245, 158, 11, 0.5), inset 0 -4px 0 rgba(180, 83, 9, 0.28);
+    border: 4px solid #fff;
+  }
+  .modal-emoji.win {
+    background: linear-gradient(145deg, #34D399, #059669);
+    box-shadow: 0 12px 24px -6px rgba(16, 185, 129, 0.55), inset 0 -4px 0 rgba(4, 120, 87, 0.3);
+  }
+  .modal-emoji.fail {
+    background: linear-gradient(145deg, #FB7185, #E11D48);
+    box-shadow: 0 12px 24px -6px rgba(225, 29, 72, 0.5), inset 0 -4px 0 rgba(159, 18, 57, 0.3);
+  }
+  .modal h2 {
+    margin: 4px 0 6px;
+    font-size: 24px;
+    font-weight: 900;
+    color: var(--ink);
+  }
+  .modal p {
+    margin: 0 0 16px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+
+  .stars-row {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 12px;
+    font-size: 30px;
+  }
+  .star-item {
+    filter: grayscale(1) opacity(0.25);
+    transform: scale(0.8);
+    transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.3s ease;
+  }
+  .star-item.earned {
+    filter: none;
+    transform: scale(1.1);
+  }
+
+  .reward-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #FFFBEB;
+    border: 2px solid #FDE68A;
+    color: #92400E;
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: 15px;
+    font-weight: 900;
+    margin-bottom: 16px;
+  }
+
+  .btn-primary, .btn-ad, .btn-secondary {
+    width: 100%;
+    border: none;
+    border-radius: 16px;
+    padding: 14px 16px;
+    font-size: 15px;
+    font-weight: 900;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: transform 0.1s ease, filter 0.15s ease;
+  }
+  .btn-primary:active, .btn-ad:active, .btn-secondary:active {
+    transform: translateY(2px) scale(0.98);
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, #10B981, #059669);
+    color: #fff;
+    box-shadow: 0 8px 20px -6px rgba(16, 185, 129, 0.6), 0 4px 0 #047857;
+  }
+  .btn-ad {
+    background: linear-gradient(135deg, #F59E0B, #EA580C);
+    color: #fff;
+    box-shadow: 0 8px 20px -6px rgba(234, 88, 12, 0.55), 0 4px 0 #C2410C;
+    margin-bottom: 10px;
+  }
+  .btn-secondary {
+    background: #F1F5F9;
+    color: #475569;
+    padding: 11px 16px;
+    font-size: 14px;
+    box-shadow: 0 3px 0 #CBD5E1;
+  }
+
+  /* Simulated Rewarded Ad Overlay */
+  .ad-overlay {
+    z-index: 90;
+    background: rgba(15, 23, 42, 0.92);
+  }
+  .ad-card {
+    width: 100%;
+    max-width: 340px;
+    border-radius: 26px;
+    background: linear-gradient(160deg, #1E293B, #0F172A);
+    color: #fff;
+    padding: 20px;
+    text-align: center;
+    border: 1.5px solid rgba(148, 163, 184, 0.25);
+    box-shadow: 0 30px 60px rgba(0,0,0,0.55);
+  }
+  .ad-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    color: #FDE68A;
+    background: rgba(245, 158, 11, 0.16);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-bottom: 14px;
+  }
+  .ad-visual {
+    height: 150px;
+    border-radius: 18px;
+    background: radial-gradient(circle at 30% 25%, #4F46E5, #1E1B4B 75%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  .ad-visual::after {
+    content: "";
+    position: absolute;
+    inset: -40%;
+    background: linear-gradient(115deg, transparent 40%, rgba(255,255,255,0.12) 50%, transparent 60%);
+    animation: adShine 1.8s linear infinite;
+  }
+  @keyframes adShine {
+    from { transform: translateX(-60%); }
+    to { transform: translateX(60%); }
+  }
+  .ad-visual-icon {
+    font-size: 46px;
+    position: relative;
+    z-index: 1;
+    animation: bounceIcon 1s ease-in-out infinite alternate;
+  }
+  @keyframes bounceIcon {
+    from { transform: translateY(0) scale(1); }
+    to { transform: translateY(-6px) scale(1.06); }
+  }
+  .ad-visual-text {
+    font-size: 15px;
+    font-weight: 800;
+    color: #E0E7FF;
+    position: relative;
+    z-index: 1;
+  }
+  .ad-progress-track {
+    width: 100%;
+    height: 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    overflow: hidden;
+    margin-bottom: 10px;
+  }
+  .ad-progress-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #F59E0B, #10B981);
+    transition: width 0.08s linear;
+  }
+  .ad-status {
+    font-size: 13px;
+    font-weight: 700;
+    color: #CBD5E1;
+  }
+  .ad-sdk-note {
+    margin-top: 10px;
+    font-size: 10px;
+    color: #64748B;
+    line-height: 1.3;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    top: 14%;
+    left: 50%;
+    transform: translate(-50%, -14px) scale(0.92);
+    background: rgba(15, 23, 42, 0.9);
+    color: #fff;
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 800;
+    z-index: 80;
+    opacity: 0;
+    pointer-events: none;
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.35);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    white-space: nowrap;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+
+  /* Mobile tiny screen tuning */
+  @media (max-height: 660px) {
+    .app-shell { gap: 5px; padding-top: 8px; padding-bottom: 8px; }
+    .booster-btn { padding: 7px 4px 6px; border-radius: 16px; }
+    .booster-icon { width: 28px; height: 28px; font-size: 15px; }
+    .stat-value { font-size: 17px; }
+    .banner-wrap { height: 22px; }
+  }
+</style>
+</head>
+<body>
+<div class="bg-blobs">
+  <div class="bg-blob b1"></div>
+  <div class="bg-blob b2"></div>
+  <div class="bg-blob b3"></div>
+</div>
+
+<main class="app-shell">
+  <!-- TOP HUD -->
+  <header class="hud-top">
+    <div class="hud-pill level-pill" id="levelPill">
+      <span class="lvl-label">LVL</span>
+      <span id="levelNum">1</span>
+    </div>
+
+    <div class="hud-pill coin-pill">
+      <span class="coin-icon">$</span>
+      <span id="coinCount">120</span>
+    </div>
+
+    <div class="hud-actions">
+      <button class="icon-btn" id="restartBtn" title="Restart Level" aria-label="Restart Level">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+          <path d="M3 3v5h5"/>
+        </svg>
+      </button>
+      <button class="icon-btn" id="soundBtn" title="Toggle Sound" aria-label="Toggle Sound">
+        <svg id="soundOnIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+        </svg>
+        <svg id="soundOffIcon" style="display:none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+          <line x1="23" y1="9" x2="17" y2="15"/>
+          <line x1="17" y1="9" x2="23" y2="15"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- STATS & HOLDING SLOT (Rewarded Ad Hook #1) -->
+  <section class="mid-bar">
+    <div class="stats-stack">
+      <div class="stat-card" id="movesCard">
+        <span class="stat-label">Moves</span>
+        <span class="stat-value" id="movesVal">15</span>
+      </div>
+      <div class="stat-card" id="timerCard">
+        <span class="stat-label">Time</span>
+        <span class="stat-value" id="timerVal">1:00</span>
+      </div>
+    </div>
+
+    <div class="hold-slot" id="holdSlot" role="button" tabindex="0" aria-label="Holding Slot">
+      <span class="ad-chip" id="holdAdChip">▶ AD</span>
+      <span class="hold-slot-title" id="holdTitle">HOLD SLOT</span>
+      <div class="hold-slot-body" id="holdBody">
+        <span class="hold-slot-sub" id="holdSub">🔒 Tap Unlock</span>
+        <canvas class="hold-preview-canvas" id="holdPreview" width="88" height="60" style="display:none"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTEXT BANNER -->
+  <div class="banner-wrap">
+    <div class="context-banner" id="contextBanner">
+      <span id="bannerText">Slide matching blocks to gates!</span>
+      <button class="banner-cancel" id="bannerCancel" style="display:none">Cancel</button>
+    </div>
+  </div>
+
+  <!-- 6x6 GAME BOARD -->
+  <section class="board-stage" id="boardStage">
+    <div class="board-frame" id="boardFrame">
+      <canvas id="gameCanvas"></canvas>
+    </div>
+  </section>
+
+  <!-- BOTTOM BOOSTERS (Rewarded Ad Hook #2) -->
+  <footer class="boosters-bar">
+    <button class="booster-btn booster-undo" id="btnUndo">
+      <span class="booster-badge free" id="badgeUndo">1</span>
+      <span class="booster-icon">↩</span>
+      <span class="booster-name">Undo</span>
+    </button>
+
+    <button class="booster-btn booster-shuffle" id="btnShuffle">
+      <span class="booster-badge free" id="badgeShuffle">1</span>
+      <span class="booster-icon">🔀</span>
+      <span class="booster-name">Shuffle</span>
+    </button>
+
+    <button class="booster-btn booster-hammer" id="btnHammer">
+      <span class="booster-badge free" id="badgeHammer">1</span>
+      <span class="booster-icon">🔨</span>
+      <span class="booster-name">Hammer</span>
+    </button>
+  </footer>
+</main>
+
+<!-- LEVEL COMPLETE MODAL -->
+<div class="overlay" id="winOverlay">
+  <div class="modal">
+    <div class="modal-emoji win">🎉</div>
+    <h2 id="winTitle">Level Cleared!</h2>
+    <div class="stars-row" id="starsRow">
+      <span class="star-item">⭐</span>
+      <span class="star-item">⭐</span>
+      <span class="star-item">⭐</span>
+    </div>
+    <div class="reward-chip">+<span id="winCoins">50</span> Coins</div>
+    <p id="winSub">Smooth sorting! Ready for a tighter jam?</p>
+    <button class="btn-primary" id="nextLevelBtn">Next Level →</button>
+  </div>
+</div>
+
+<!-- OUT OF MOVES / TIME MODAL (Rewarded Ad Hook #3: Second Chance) -->
+<div class="overlay" id="failOverlay">
+  <div class="modal">
+    <div class="modal-emoji fail" id="failEmoji">⏰</div>
+    <h2 id="failTitle">Out of Time!</h2>
+    <p id="failSub">So close! Keep your board progress and finish the level.</p>
+    <button class="btn-ad" id="reviveBtn">▶ Watch Ad: +30s &amp; +5 Moves</button>
+    <button class="btn-secondary" id="failRestartBtn">Restart Level</button>
+  </div>
+</div>
+
+<!-- SIMULATED REWARDED AD OVERLAY (Testing Mode) -->
+<div class="overlay ad-overlay" id="adOverlay">
+  <div class="ad-card">
+    <div class="ad-tag">● TEST MODE • REWARDED AD</div>
+    <div class="ad-visual">
+      <div class="ad-visual-icon" id="adVisualIcon">🎁</div>
+      <div class="ad-visual-text" id="adVisualText">Loading Reward...</div>
+    </div>
+    <div class="ad-progress-track">
+      <div class="ad-progress-fill" id="adProgressFill"></div>
+    </div>
+    <div class="ad-status" id="adStatus">Reward in 3.0s...</div>
+    <div class="ad-sdk-note">Replace showRewardedAd() with AdMob / Unity Ads / AdSense H5 Games SDK in production.</div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================================
+   * 1. REWARDED AD MONETIZATION HOOK
+   * =========================================================================
+   * Reward types used by this game:
+   *   - 'unlock_slot' : Unlocks the temporary top Holding Slot
+   *   - 'booster'     : Refills / triggers Undo, Shuffle, or Hammer booster
+   *   - 'revive'      : Grants +30 seconds and +5 moves on fail modal
+   *
+   * PRODUCTION INTEGRATION:
+   * Replace the simulated 3-second overlay inside `showRewardedAd()` with your
+   * chosen ad SDK:
+   *
+   * 1) Google AdSense H5 Games Ads (Web):
+   *    adBreak({
+   *      type: 'reward',
+   *      name: rewardType,
+   *      beforeReward: (showAdFn) => showAdFn(),
+   *      adViewed: () => onReward?.(rewardType),
+   *      adDismissed: () => onComplete?.(false),
+   *    });
+   *
+   * 2) AdMob (Capacitor / Cordova wrapper):
+   *    const reward = await AdMob.showRewardVideoAd();
+   *    if (reward) onReward?.(rewardType);
+   *
+   * 3) Unity Ads / ironSource LevelPlay:
+   *    ironSource.showRewardedVideo({
+   *      placement: rewardType,
+   *      onReward: () => onReward?.(rewardType),
+   *      onClose: () => onComplete?.(true),
+   *    });
+   * ========================================================================= */
+  let adActive = false;
+
+  function showRewardedAd(rewardType, onReward, onClose) {
+    if (adActive) return;
+    adActive = true;
+    sound.playGrab();
+
+    const metaMap = {
+      unlock_slot: { icon: '📦', text: 'Unlocking Extra Hold Slot' },
+      booster:     { icon: '⚡', text: 'Refilling Booster Charge' },
+      revive:      { icon: '⏱️', text: 'Adding +30s & +5 Moves' },
+    };
+    const meta = metaMap[rewardType] || { icon: '🎁', text: 'Claiming Reward' };
+
+    const overlay = document.getElementById('adOverlay');
+    const iconEl = document.getElementById('adVisualIcon');
+    const textEl = document.getElementById('adVisualText');
+    const fillEl = document.getElementById('adProgressFill');
+    const statusEl = document.getElementById('adStatus');
+
+    iconEl.textContent = meta.icon;
+    textEl.textContent = meta.text;
+    fillEl.style.width = '0%';
+    statusEl.textContent = 'Reward in 3.0s...';
+    overlay.classList.add('show');
+
+    const duration = 3000;
+    const start = performance.now();
+
+    function step(now) {
+      const elapsed = now - start;
+      const pct = Math.min(1, elapsed / duration);
+      fillEl.style.width = (pct * 100).toFixed(1) + '%';
+      const rem = Math.max(0, (duration - elapsed) / 1000);
+
+      if (pct < 1) {
+        statusEl.textContent = `Reward in ${rem.toFixed(1)}s...`;
+        requestAnimationFrame(step);
+      } else {
+        statusEl.textContent = '✓ Reward Unlocked!';
+        sound.playReward();
+        setTimeout(() => {
+          overlay.classList.remove('show');
+          adActive = false;
+          if (typeof onReward === 'function') onReward(rewardType);
+          if (typeof onClose === 'function') onClose(true);
+        }, 280);
+      }
+    }
+    requestAnimationFrame(step);
+  }
+  // Expose globally so external wrappers can inspect/override if desired
+  window.showRewardedAd = showRewardedAd;
+
+  /* =========================================================================
+   * 2. ASMR WEB AUDIO API SOUND ENGINE (No external audio files required)
+   * ========================================================================= */
+  class SoundEngine {
+    constructor() {
+      this.ctx = null;
+      this.enabled = true;
+      try {
+        const saved = localStorage.getItem('cbj_sound');
+        if (saved === '0') this.enabled = false;
+      } catch {}
+    }
+
+    unlock() {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) this.ctx = new AC();
+      }
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+    }
+
+    toggle() {
+      this.enabled = !this.enabled;
+      try { localStorage.setItem('cbj_sound', this.enabled ? '1' : '0'); } catch {}
+      if (this.enabled) {
+        this.unlock();
+        this.playGrab();
+      }
+      return this.enabled;
+    }
+
+    _ok() {
+      return this.enabled && this.ctx && this.ctx.state === 'running';
+    }
+
+    _tone({ freq = 440, endFreq = null, dur = 0.1, type = 'sine', vol = 0.16, delay = 0, attack = 0.005 }) {
+      if (!this._ok()) return;
+      const t = this.ctx.currentTime + delay;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t);
+      if (endFreq !== null) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), t + dur);
+      }
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.linearRampToValueAtTime(vol, t + attack);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(t);
+      osc.stop(t + dur + 0.02);
+    }
+
+    _noise({ dur = 0.09, freq = 1400, q = 1.6, vol = 0.12, delay = 0 }) {
+      if (!this._ok()) return;
+      const sr = this.ctx.sampleRate;
+      const len = Math.max(1, Math.floor(sr * dur));
+      const buf = this.ctx.createBuffer(1, len, sr);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = freq;
+      filter.Q.value = q;
+      const gain = this.ctx.createGain();
+      const t = this.ctx.currentTime + delay;
+      gain.gain.setValueAtTime(vol, t);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.ctx.destination);
+      src.start(t);
+      src.stop(t + dur + 0.02);
+    }
+
+    playGrab() {
+      this._tone({ freq: 240, endFreq: 390, dur: 0.075, type: 'triangle', vol: 0.13 });
+      this._noise({ dur: 0.03, freq: 2400, q: 3, vol: 0.04 });
+    }
+
+    playTick() {
+      // Soft ASMR woodblock tick with micro pitch variation
+      const p = 0.94 + Math.random() * 0.12;
+      this._tone({ freq: 380 * p, endFreq: 210 * p, dur: 0.048, type: 'triangle', vol: 0.09 });
+      this._noise({ dur: 0.022, freq: 1900 * p, q: 4, vol: 0.035 });
+    }
+
+    playDrop() {
+      this._tone({ freq: 220, endFreq: 130, dur: 0.08, type: 'sine', vol: 0.12 });
+    }
+
+    playGateAlign() {
+      this._tone({ freq: 720, endFreq: 960, dur: 0.06, type: 'sine', vol: 0.07 });
+    }
+
+    playExit(combo = 1) {
+      // Pentatonic major chime rising with combo
+      const scale = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66];
+      const base = scale[Math.min(scale.length - 1, Math.max(0, combo - 1))];
+      this._tone({ freq: base * 0.75, endFreq: base * 1.25, dur: 0.11, type: 'sine', vol: 0.16 });
+      this._tone({ freq: base, dur: 0.24, type: 'triangle', vol: 0.15, delay: 0.03 });
+      this._tone({ freq: base * 1.5, dur: 0.22, type: 'sine', vol: 0.09, delay: 0.07 });
+      this._noise({ dur: 0.06, freq: 3200, q: 2, vol: 0.07 });
+    }
+
+    playLayerBreak() {
+      this._noise({ dur: 0.085, freq: 3800, q: 1.5, vol: 0.13 });
+      this._tone({ freq: 620, endFreq: 920, dur: 0.1, type: 'triangle', vol: 0.14 });
+      this._tone({ freq: 980, endFreq: 1320, dur: 0.14, type: 'sine', vol: 0.1, delay: 0.04 });
+    }
+
+    playUnlock() {
+      this._tone({ freq: 740, dur: 0.09, type: 'square', vol: 0.05 });
+      this._tone({ freq: 1108, dur: 0.18, type: 'sine', vol: 0.12, delay: 0.05 });
+      this._tone({ freq: 1480, dur: 0.24, type: 'sine', vol: 0.1, delay: 0.1 });
+    }
+
+    playLockedRattle() {
+      this._tone({ freq: 160, endFreq: 120, dur: 0.06, type: 'square', vol: 0.05 });
+      this._tone({ freq: 145, endFreq: 105, dur: 0.06, type: 'square', vol: 0.045, delay: 0.07 });
+    }
+
+    playHammer() {
+      this._tone({ freq: 190, endFreq: 55, dur: 0.16, type: 'triangle', vol: 0.24 });
+      this._noise({ dur: 0.15, freq: 1200, q: 0.8, vol: 0.18 });
+      this._noise({ dur: 0.09, freq: 3400, q: 1.8, vol: 0.11, delay: 0.02 });
+    }
+
+    playShuffle() {
+      const notes = [440, 554, 659, 880, 1108];
+      notes.forEach((f, i) => {
+        this._tone({ freq: f, dur: 0.1, type: 'triangle', vol: 0.09, delay: i * 0.045 });
+      });
+    }
+
+    playUndo() {
+      this._tone({ freq: 480, endFreq: 260, dur: 0.12, type: 'triangle', vol: 0.13 });
+      this._tone({ freq: 360, endFreq: 200, dur: 0.11, type: 'sine', vol: 0.09, delay: 0.04 });
+    }
+
+    playSlotIn() {
+      this._tone({ freq: 320, endFreq: 580, dur: 0.1, type: 'sine', vol: 0.13 });
+    }
+
+    playSlotOut() {
+      this._tone({ freq: 520, endFreq: 310, dur: 0.1, type: 'sine', vol: 0.13 });
+    }
+
+    playWin() {
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((f, i) => {
+        this._tone({ freq: f, dur: 0.34, type: 'triangle', vol: 0.14, delay: i * 0.085 });
+        this._tone({ freq: f * 2, dur: 0.26, type: 'sine', vol: 0.05, delay: i * 0.085 + 0.02 });
+      });
+    }
+
+    playFail() {
+      this._tone({ freq: 392, endFreq: 349, dur: 0.22, type: 'triangle', vol: 0.13 });
+      this._tone({ freq: 330, endFreq: 262, dur: 0.32, type: 'triangle', vol: 0.13, delay: 0.18 });
+    }
+
+    playReward() {
+      const notes = [659.25, 783.99, 1046.5, 1318.5];
+      notes.forEach((f, i) => {
+        this._tone({ freq: f, dur: 0.2, type: 'sine', vol: 0.12, delay: i * 0.06 });
+      });
+    }
+  }
+  const sound = new SoundEngine();
+
+  function haptic(ms = 12) {
+    try { if (navigator.vibrate) navigator.vibrate(ms); } catch {}
+  }
+
+  /* =========================================================================
+   * 3. PALETTE, SHAPES & CONSTANTS
+   * ========================================================================= */
+  const GRID = 6;
+  const COLOR_KEYS = ['red', 'blue', 'green', 'yellow', 'purple'];
+  const COLORS = {
+    red:    { main: '#FF4757', light: '#FF7682', dark: '#B91C2B', rim: '#FFE0E3', glow: 'rgba(255,71,87,0.55)', glyph: 'circle' },
+    blue:   { main: '#2E86DE', light: '#5CA9FF', dark: '#175291', rim: '#DCEEFF', glow: 'rgba(46,134,222,0.55)', glyph: 'diamond' },
+    green:  { main: '#1DD181', light: '#53F2A7', dark: '#0E8750', rim: '#D7FCE9', glow: 'rgba(29,209,129,0.55)', glyph: 'triangle' },
+    yellow: { main: '#FFB800', light: '#FFD859', dark: '#B37400', rim: '#FFF6D1', glow: 'rgba(255,184,0,0.55)', glyph: 'square' },
+    purple: { main: '#9B51E0', light: '#C084FC', dark: '#5E249A', rim: '#F2E5FF', glow: 'rgba(155,81,224,0.55)', glyph: 'plus' },
+  };
+
+  const SHAPES = {
+    dot:  [[0,0]],
+    h2:   [[0,0],[1,0]],
+    v2:   [[0,0],[0,1]],
+    h3:   [[0,0],[1,0],[2,0]],
+    v3:   [[0,0],[0,1],[0,2]],
+    sq2:  [[0,0],[1,0],[0,1],[1,1]],
+    l3_a: [[0,0],[0,1],[1,1]],
+    l3_b: [[0,0],[1,0],[0,1]],
+    l3_c: [[0,0],[1,0],[1,1]],
+    l3_d: [[1,0],[0,1],[1,1]],
+    t4_u: [[0,0],[1,0],[2,0],[1,1]],
+    t4_d: [[1,0],[0,1],[1,1],[2,1]],
+    l4_r: [[0,0],[0,1],[0,2],[1,2]],
+    l4_l: [[1,0],[1,1],[1,2],[0,2]],
+  };
+
+  function shapeDims(cells) {
+    let maxX = 0, maxY = 0;
+    for (const [dx, dy] of cells) {
+      if (dx > maxX) maxX = dx;
+      if (dy > maxY) maxY = dy;
+    }
+    return { w: maxX + 1, h: maxY + 1 };
+  }
+
+  function cloneCells(cells) {
+    return cells.map(([x, y]) => [x, y]);
+  }
+
+  /* =========================================================================
+   * 4. LEVEL DEFINITIONS (Handcrafted 1–5 + Procedural 6+)
+   * ========================================================================= */
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function makeBlock(id, shapeKey, x, y, color, opts = {}) {
+    const cells = cloneCells(SHAPES[shapeKey]);
+    return {
+      id,
+      shapeKey,
+      cells,
+      x,
+      y,
+      color,
+      innerColor: opts.innerColor || null,
+      lockCount: opts.lockCount || 0,
+      // visual animation state
+      vx: x,
+      vy: y,
+      scale: 1,
+      shake: 0,
+      flash: 0,
+      exiting: false,
+      exitDir: null,
+      exitProgress: 0,
+      spawnDelay: opts.spawnDelay || 0,
+    };
+  }
+
+  function getHandcraftedLevel(lvl) {
+    if (lvl === 1) {
+      // Super easy tutorial level!
+      return {
+        level: 1,
+        moves: 15,
+        time: 60,
+        tutorial: true,
+        gates: [
+          { side: 'top',   start: 2, length: 2, color: 'red' },
+          { side: 'right', start: 3, length: 2, color: 'blue' },
+        ],
+        blocks: [
+          makeBlock(1, 'h2', 2, 2, 'red'),
+          makeBlock(2, 'v2', 3, 3, 'blue'),
+        ],
+      };
+    }
+    if (lvl === 2) {
+      return {
+        level: 2,
+        moves: 22,
+        time: 75,
+        hint: 'Slide blocking pieces out of the way!',
+        gates: [
+          { side: 'top',    start: 1, length: 2, color: 'green' },
+          { side: 'right',  start: 2, length: 2, color: 'red' },
+          { side: 'bottom', start: 3, length: 2, color: 'blue' },
+          { side: 'left',   start: 3, length: 2, color: 'yellow' },
+        ],
+        blocks: [
+          makeBlock(1, 'h2', 2, 2, 'red'),
+          makeBlock(2, 'v2', 1, 2, 'green'),
+          makeBlock(3, 'sq2', 3, 3, 'blue'),
+          makeBlock(4, 'h2', 1, 4, 'yellow'),
+        ],
+      };
+    }
+    if (lvl === 3) {
+      // Introduces Multi-Layer Block
+      return {
+        level: 3,
+        moves: 26,
+        time: 85,
+        hint: '2-Layer blocks crack open on first gate!',
+        gates: [
+          { side: 'top',    start: 2, length: 2, color: 'purple' },
+          { side: 'right',  start: 1, length: 2, color: 'green' },
+          { side: 'bottom', start: 1, length: 2, color: 'blue' },
+          { side: 'left',   start: 2, length: 2, color: 'red' },
+        ],
+        blocks: [
+          makeBlock(1, 'h2', 2, 2, 'green', { innerColor: 'purple' }),
+          makeBlock(2, 'v2', 4, 1, 'red'),
+          makeBlock(3, 'l3_a', 1, 3, 'blue'),
+          makeBlock(4, 'dot', 4, 4, 'purple'),
+        ],
+      };
+    }
+    if (lvl === 4) {
+      // Introduces Locked Block
+      return {
+        level: 4,
+        moves: 30,
+        time: 95,
+        hint: 'Exit blocks to unlock 🔒 pieces!',
+        gates: [
+          { side: 'top',    start: 0, length: 2, color: 'yellow' },
+          { side: 'top',    start: 3, length: 2, color: 'blue' },
+          { side: 'right',  start: 2, length: 2, color: 'red' },
+          { side: 'bottom', start: 2, length: 2, color: 'purple' },
+          { side: 'left',   start: 2, length: 2, color: 'green' },
+        ],
+        blocks: [
+          makeBlock(1, 'sq2', 2, 2, 'yellow', { lockCount: 2 }),
+          makeBlock(2, 'h2', 0, 1, 'red'),
+          makeBlock(3, 'v2', 4, 1, 'blue'),
+          makeBlock(4, 'h2', 1, 4, 'green'),
+          makeBlock(5, 'v2', 4, 3, 'purple'),
+        ],
+      };
+    }
+    if (lvl === 5) {
+      return {
+        level: 5,
+        moves: 34,
+        time: 105,
+        hint: 'Use the Hold Slot if you get jammed!',
+        gates: [
+          { side: 'top',    start: 0, length: 2, color: 'red' },
+          { side: 'top',    start: 3, length: 3, color: 'purple' },
+          { side: 'right',  start: 2, length: 2, color: 'yellow' },
+          { side: 'bottom', start: 1, length: 3, color: 'blue' },
+          { side: 'left',   start: 1, length: 2, color: 'green' },
+          { side: 'left',   start: 4, length: 2, color: 'red' },
+        ],
+        blocks: [
+          makeBlock(1, 'h2', 1, 0, 'green'),
+          makeBlock(2, 'l3_c', 3, 0, 'red', { innerColor: 'yellow' }),
+          makeBlock(3, 'h3', 1, 2, 'blue', { lockCount: 2 }),
+          makeBlock(4, 'v2', 4, 2, 'purple'),
+          makeBlock(5, 'l3_b', 0, 3, 'yellow'),
+          makeBlock(6, 'h2', 2, 4, 'red'),
+        ],
+      };
+    }
+    return null;
+  }
+
+  function blockFitsGateOnSide(block, side, gateLen) {
+    const dims = shapeDims(block.cells);
+    const proj = (side === 'top' || side === 'bottom') ? dims.w : dims.h;
+    return proj <= gateLen;
+  }
+
+  function generateProceduralLevel(lvl) {
+    const rng = mulberry32(lvl * 7919 + 4242);
+    const pick = (arr) => arr[Math.floor(rng() * arr.length)];
+
+    const numColors = lvl < 6 ? 4 : 5;
+    const palette = COLOR_KEYS.slice(0, numColors);
+
+    const targetBlocks = Math.min(8, 5 + Math.floor((lvl - 4) / 2));
+    const maxLocks = Math.min(3, 1 + Math.floor((lvl - 5) / 3));
+    const maxLayered = Math.min(3, 1 + Math.floor((lvl - 4) / 2));
+
+    const easyShapes = ['dot', 'h2', 'v2', 'sq2'];
+    const medShapes = ['h2', 'v2', 'h3', 'v3', 'sq2', 'l3_a', 'l3_b', 'l3_c', 'l3_d'];
+    const hardShapes = ['h2', 'v2', 'h3', 'v3', 'sq2', 'l3_a', 'l3_b', 'l3_c', 'l3_d', 't4_u', 't4_d'];
+    const pool = lvl <= 7 ? medShapes : hardShapes;
+
+    const occ = Array.from({ length: GRID }, () => Array(GRID).fill(0));
+    const blocks = [];
+    let idCounter = 1;
+
+    function canPlace(cells, x, y) {
+      for (const [dx, dy] of cells) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= GRID || ny >= GRID || occ[ny][nx]) return false;
+      }
+      return true;
+    }
+
+    function mark(cells, x, y, val) {
+      for (const [dx, dy] of cells) occ[y + dy][x + dx] = val;
+    }
+
+    // Limit total occupied cells so board always has breathing space (max ~24 of 36)
+    let usedCells = 0;
+    const maxCells = Math.min(24, 15 + Math.floor(lvl * 0.7));
+
+    for (let attempt = 0; attempt < 220 && blocks.length < targetBlocks; attempt++) {
+      const sk = (usedCells > maxCells - 3) ? pick(easyShapes) : pick(pool);
+      const cells = SHAPES[sk];
+      if (usedCells + cells.length > maxCells) continue;
+      const dims = shapeDims(cells);
+      const x = Math.floor(rng() * (GRID - dims.w + 1));
+      const y = Math.floor(rng() * (GRID - dims.h + 1));
+      if (!canPlace(cells, x, y)) continue;
+      const color = pick(palette);
+      mark(cells, x, y, idCounter);
+      usedCells += cells.length;
+      blocks.push(makeBlock(idCounter++, sk, x, y, color));
+    }
+
+    // Ensure at least 4 blocks
+    while (blocks.length < 4) {
+      let placed = false;
+      for (let y = 0; y < GRID && !placed; y++) {
+        for (let x = 0; x < GRID && !placed; x++) {
+          if (!occ[y][x]) {
+            occ[y][x] = idCounter;
+            blocks.push(makeBlock(idCounter++, 'dot', x, y, pick(palette)));
+            placed = true;
+          }
+        }
+      }
+      if (!placed) break;
+    }
+
+    // Assign multi-layer blocks
+    const indices = blocks.map((_, i) => i);
+    for (let i = indices.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [indices[i], indices[j]] = [indices[j], indices[i]];
+    }
+
+    let layeredCount = 0;
+    for (const idx of indices) {
+      if (layeredCount >= maxLayered) break;
+      const b = blocks[idx];
+      const others = palette.filter(c => c !== b.color);
+      if (others.length && rng() < 0.75) {
+        b.innerColor = pick(others);
+        layeredCount++;
+      }
+    }
+
+    // Assign locked blocks safely (always fewer locked than total blocks so chain never deadlocks)
+    let lockAssigned = 0;
+    const freeTotal = blocks.length;
+    for (let k = indices.length - 1; k >= 0 && lockAssigned < maxLocks; k--) {
+      const b = blocks[indices[k]];
+      if (freeTotal - (lockAssigned + 1) >= 2 && rng() < 0.7) {
+        b.lockCount = Math.min(freeTotal - lockAssigned - 1, 1 + Math.floor(rng() * 2));
+        lockAssigned++;
+      }
+    }
+
+    // Build GUARANTEED-compatible gates across the 4 sides
+    // Gather max required span per color for horiz (top/bottom) and vert (left/right)
+    const colorReq = {}; // color -> { maxW, maxH, minDim }
+    for (const b of blocks) {
+      const d = shapeDims(b.cells);
+      const list = b.innerColor ? [b.color, b.innerColor] : [b.color];
+      for (const c of list) {
+        if (!colorReq[c]) colorReq[c] = { maxW: 0, maxH: 0, need: 0 };
+        colorReq[c].maxW = Math.max(colorReq[c].maxW, d.w);
+        colorReq[c].maxH = Math.max(colorReq[c].maxH, d.h);
+        colorReq[c].need = Math.max(colorReq[c].need, Math.min(d.w, d.h));
+      }
+    }
+
+    const usedColors = Object.keys(colorReq);
+    const sides = ['top', 'right', 'bottom', 'left'];
+    // Track occupied slots per side
+    const sideSlots = { top: [], right: [], bottom: [], left: [] };
+    const gates = [];
+
+    function placeGate(color, reqLen, preferredSides = sides) {
+      const len = Math.min(GRID, Math.max(2, reqLen));
+      const shuffledSides = [...preferredSides].sort(() => rng() - 0.5);
+      for (const side of shuffledSides) {
+        const segs = sideSlots[side];
+        const starts = [];
+        for (let s = 0; s <= GRID - len; s++) starts.push(s);
+        starts.sort(() => rng() - 0.5);
+        for (const s of starts) {
+          const overlaps = segs.some(g => !(s + len <= g.start || s >= g.start + g.length));
+          if (!overlaps) {
+            const g = { side, start: s, length: len, color };
+            segs.push(g);
+            gates.push(g);
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    // Place a gate for each color using the widest span needed, falling back to min-dimension side
+    for (const c of usedColors) {
+      const req = colorReq[c];
+      const preferTB = req.maxW <= req.maxH;
+      const order = preferTB ? ['top', 'bottom', 'left', 'right'] : ['left', 'right', 'top', 'bottom'];
+      let ok = placeGate(c, req.need, order);
+      if (!ok) {
+        // Fallback: squeeze into a side matching min length (1..2)
+        ok = placeGate(c, Math.min(2, req.need), sides);
+      }
+      if (!ok) {
+        // Ultimate safety: replace no gate, extend or add to side with most room
+        const side = sides.find(sd => sideSlots[sd].reduce((acc, g) => acc + g.length, 0) < GRID);
+        if (side) {
+          const taken = sideSlots[side].map(g => [g.start, g.start + g.length]).sort((a,b)=>a[0]-b[0]);
+          let pos = 0;
+          for (const [a, b] of taken) {
+            if (pos < a) break;
+            pos = b;
+          }
+          if (pos < GRID) {
+            const g = { side, start: pos, length: 1, color: c };
+            sideSlots[side].push(g);
+            gates.push(g);
+          }
+        }
+      }
+    }
+
+    // Double-check every block (and its inner color) actually fits at least one gate of that color
+    for (const b of blocks) {
+      const checkColors = b.innerColor ? [b.color, b.innerColor] : [b.color];
+      for (const c of checkColors) {
+        const fits = gates.some(g => g.color === c && blockFitsGateOnSide(b, g.side, g.length));
+        if (!fits) {
+          // Widen an existing gate of color c if possible, or place a new compatible gate
+          const d = shapeDims(b.cells);
+          const needTB = d.w;
+          const needLR = d.h;
+          const pref = needTB <= needLR ? ['top', 'bottom'] : ['left', 'right'];
+          const placed = placeGate(c, Math.min(needTB, needLR), pref);
+          if (!placed) {
+            // Try converting shape to match an existing gate
+            const g = gates.find(gt => gt.color === c);
+            if (g) {
+              g.length = Math.max(g.length, 1);
+              b.shapeKey = 'dot';
+              b.cells = [[0,0]];
+            }
+          }
+        }
+      }
+    }
+
+    // Add 1 extra decorative matching gate if space permits for fun multi-route choices
+    if (gates.length < 7 && usedColors.length > 0) {
+      placeGate(pick(usedColors), 2, sides);
+    }
+
+    const totalExits = blocks.length + layeredCount;
+    const moves = Math.max(22, totalExits * 5 + 8 + lockAssigned * 2);
+    const time = Math.min(130, 70 + totalExits * 8);
+
+    return {
+      level: lvl,
+      moves,
+      time,
+      gates,
+      blocks,
+    };
+  }
+
+  function buildLevel(lvl) {
+    return getHandcraftedLevel(lvl) || generateProceduralLevel(lvl);
+  }
+
+  /* =========================================================================
+   * 5. GAME STATE & PERSISTENCE
+   * ========================================================================= */
+  const state = {
+    level: 1,
+    coins: 120,
+    movesLeft: 15,
+    movesStart: 15,
+    timeLeft: 60,
+    timeStart: 60,
+    gates: [],
+    blocks: [],
+    heldBlock: null,
+    holdSlotUnlocked: false,
+    placingFromHold: false,
+    hammerMode: false,
+    boosters: { undo: 1, shuffle: 1, hammer: 1 }, // 1 free use each!
+    undoStack: [],
+    combo: 0,
+    lastExitTime: 0,
+    exitedCount: 0,
+    status: 'playing', // 'playing' | 'won' | 'failed'
+    tutorialDone: false,
+    // visual juice
+    particles: [],
+    popups: [],
+    shakeMag: 0,
+    pulseTime: 0,
+  };
+
+  try {
+    const savedCoins = parseInt(localStorage.getItem('cbj_coins'), 10);
+    const savedLevel = parseInt(localStorage.getItem('cbj_level'), 10);
+    if (!isNaN(savedCoins) && savedCoins >= 0) state.coins = savedCoins;
+    if (!isNaN(savedLevel) && savedLevel >= 1) state.level = savedLevel;
+  } catch {}
+
+  function saveProgress() {
+    try {
+      localStorage.setItem('cbj_coins', String(state.coins));
+      localStorage.setItem('cbj_level', String(state.level));
+    } catch {}
+  }
+
+  /* =========================================================================
+   * 6. DOM REFS & UI HELPERS
+   * ========================================================================= */
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const boardStage = document.getElementById('boardStage');
+  const boardFrame = document.getElementById('boardFrame');
+  const levelNumEl = document.getElementById('levelNum');
+  const coinCountEl = document.getElementById('coinCount');
+  const movesValEl = document.getElementById('movesVal');
+  const movesCardEl = document.getElementById('movesCard');
+  const timerValEl = document.getElementById('timerVal');
+  const timerCardEl = document.getElementById('timerCard');
+  const soundBtn = document.getElementById('soundBtn');
+  const soundOnIcon = document.getElementById('soundOnIcon');
+  const soundOffIcon = document.getElementById('soundOffIcon');
+  const restartBtn = document.getElementById('restartBtn');
+  const holdSlotEl = document.getElementById('holdSlot');
+  const holdAdChip = document.getElementById('holdAdChip');
+  const holdTitle = document.getElementById('holdTitle');
+  const holdSub = document.getElementById('holdSub');
+  const holdPreview = document.getElementById('holdPreview');
+  const contextBanner = document.getElementById('contextBanner');
+  const bannerText = document.getElementById('bannerText');
+  const bannerCancel = document.getElementById('bannerCancel');
+  const btnUndo = document.getElementById('btnUndo');
+  const btnShuffle = document.getElementById('btnShuffle');
+  const btnHammer = document.getElementById('btnHammer');
+  const badgeUndo = document.getElementById('badgeUndo');
+  const badgeShuffle = document.getElementById('badgeShuffle');
+  const badgeHammer = document.getElementById('badgeHammer');
+  const winOverlay = document.getElementById('winOverlay');
+  const failOverlay = document.getElementById('failOverlay');
+  const toastEl = document.getElementById('toast');
+
+  let toastTimer = null;
+  function showToast(msg, ms = 1700) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), ms);
+  }
+
+  function formatTime(sec) {
+    const s = Math.max(0, Math.ceil(sec));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${m}:${r < 10 ? '0' : ''}${r}`;
+  }
+
+  function updateSoundUI() {
+    soundOnIcon.style.display = sound.enabled ? '' : 'none';
+    soundOffIcon.style.display = sound.enabled ? 'none' : '';
+    soundBtn.classList.toggle('muted', !sound.enabled);
+  }
+
+  function updateBanner() {
+    if (state.hammerMode) {
+      bannerText.textContent = '🔨 Tap any block to smash it!';
+      bannerCancel.style.display = '';
+      contextBanner.className = 'context-banner hammer show';
+    } else if (state.placingFromHold) {
+      bannerText.textContent = '📦 Tap open space on board to place!';
+      bannerCancel.style.display = '';
+      contextBanner.className = 'context-banner place show';
+    } else if (state.level === 1 && !state.tutorialDone && state.status === 'playing') {
+      bannerText.textContent = '👆 Slide Red block UP into Red gate!';
+      bannerCancel.style.display = 'none';
+      contextBanner.className = 'context-banner info show';
+    } else if (currentLevelHint && state.exitedCount === 0 && state.status === 'playing') {
+      bannerText.textContent = currentLevelHint;
+      bannerCancel.style.display = 'none';
+      contextBanner.className = 'context-banner info show';
+    } else {
+      contextBanner.className = 'context-banner';
+    }
+    boardFrame.classList.toggle('hammer-active', state.hammerMode);
+    boardFrame.classList.toggle('place-active', state.placingFromHold);
+  }
+
+  function renderHoldPreview() {
+    const pctx = holdPreview.getContext('2d');
+    pctx.clearRect(0, 0, holdPreview.width, holdPreview.height);
+    const b = state.heldBlock;
+    if (!b) return;
+    const d = shapeDims(b.cells);
+    const pad = 6;
+    const s = Math.min((holdPreview.width - pad * 2) / d.w, (holdPreview.height - pad * 2) / d.h);
+    const ox = (holdPreview.width - d.w * s) / 2;
+    const oy = (holdPreview.height - d.h * s) / 2;
+    const col = COLORS[b.color];
+    for (const [dx, dy] of b.cells) {
+      const rx = ox + dx * s + 1;
+      const ry = oy + dy * s + 1;
+      const rw = s - 2;
+      const rh = s - 2;
+      pctx.fillStyle = col.dark;
+      roundRect(pctx, rx, ry + 2.5, rw, rh - 1, 5);
+      pctx.fill();
+      pctx.fillStyle = col.main;
+      roundRect(pctx, rx, ry, rw, rh - 2, 5);
+      pctx.fill();
+      if (b.innerColor) {
+        pctx.fillStyle = COLORS[b.innerColor].main;
+        roundRect(pctx, rx + rw * 0.25, ry + rh * 0.22, rw * 0.5, rh * 0.45, 3);
+        pctx.fill();
+      }
+      pctx.fillStyle = 'rgba(255,255,255,0.35)';
+      roundRect(pctx, rx + 2, ry + 2, rw - 4, Math.max(3, rh * 0.25), 3);
+      pctx.fill();
+    }
+  }
+
+  function updateHUD() {
+    levelNumEl.textContent = state.level;
+    coinCountEl.textContent = state.coins;
+    movesValEl.textContent = state.movesLeft;
+    timerValEl.textContent = formatTime(state.timeLeft);
+    movesCardEl.classList.toggle('warn', state.movesLeft <= 4 && state.status === 'playing');
+    timerCardEl.classList.toggle('warn', state.timeLeft <= 12 && state.status === 'playing');
+
+    // Hold slot UI
+    holdSlotEl.classList.toggle('unlocked', state.holdSlotUnlocked);
+    holdSlotEl.classList.toggle('has-piece', !!state.heldBlock);
+    holdSlotEl.classList.toggle('placing', state.placingFromHold);
+    if (!state.holdSlotUnlocked) {
+      holdAdChip.style.display = 'flex';
+      holdTitle.textContent = 'HOLD SLOT';
+      holdSub.style.display = '';
+      holdSub.textContent = '🔒 Tap Unlock';
+      holdPreview.style.display = 'none';
+    } else if (state.heldBlock) {
+      holdAdChip.style.display = 'none';
+      holdTitle.textContent = state.placingFromHold ? 'PLACING...' : 'TAP TO PLACE';
+      holdSub.style.display = 'none';
+      holdPreview.style.display = 'block';
+      renderHoldPreview();
+    } else {
+      holdAdChip.style.display = 'none';
+      holdTitle.textContent = 'HOLD SLOT';
+      holdSub.style.display = '';
+      holdSub.textContent = 'Drag block ↑';
+      holdPreview.style.display = 'none';
+    }
+
+    // Booster badges
+    setBadge(badgeUndo, state.boosters.undo);
+    setBadge(badgeShuffle, state.boosters.shuffle);
+    setBadge(badgeHammer, state.boosters.hammer);
+    btnUndo.classList.toggle('disabled', state.undoStack.length === 0);
+    btnHammer.classList.toggle('active', state.hammerMode);
+
+    updateBanner();
+  }
+
+  function setBadge(el, count) {
+    if (count > 0) {
+      el.textContent = count;
+      el.className = 'booster-badge free';
+    } else {
+      el.textContent = '▶ AD';
+      el.className = 'booster-badge ad';
+    }
+  }
+
+  /* =========================================================================
+   * 7. LAYOUT & RESPONSIVE HIGH-DPI CANVAS
+   * ========================================================================= */
+  const layout = {
+    cssW: 360,
+    cssH: 360,
+    dpr: 1,
+    gatePad: 22,
+    boardX: 22,
+    boardY: 22,
+    boardSize: 316,
+    cell: 52,
+  };
+
+  function resizeCanvas() {
+    const rect = boardStage.getBoundingClientRect();
+    const avail = Math.min(rect.width - 8, rect.height - 8, 420);
+    const size = Math.max(250, Math.floor(avail));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    layout.cssW = size;
+    layout.cssH = size;
+    layout.dpr = dpr;
+    layout.gatePad = Math.max(20, Math.round(size * 0.068));
+    layout.boardX = layout.gatePad;
+    layout.boardY = layout.gatePad;
+    layout.boardSize = size - layout.gatePad * 2;
+    layout.cell = layout.boardSize / GRID;
+
+    canvas.style.width = size + 'px';
+    canvas.style.height = size + 'px';
+    canvas.width = Math.round(size * dpr);
+    canvas.height = Math.round(size * dpr);
+  }
+  window.addEventListener('resize', resizeCanvas);
+
+  /* =========================================================================
+   * 8. LEVEL LOADING, UNDO SNAPSHOTS & COLLISION HELPERS
+   * ========================================================================= */
+  let currentLevelHint = null;
+
+  function loadLevel(lvl) {
+    const data = buildLevel(lvl);
+    state.level = data.level;
+    state.movesLeft = data.moves;
+    state.movesStart = data.moves;
+    state.timeLeft = data.time;
+    state.timeStart = data.time;
+    state.gates = data.gates.map(g => ({ ...g, glow: 0, bounce: 0 }));
+    state.blocks = data.blocks.map((b, i) => ({
+      ...b,
+      cells: cloneCells(b.cells),
+      vx: b.x,
+      vy: b.y,
+      scale: 0.2,
+      spawnDelay: i * 0.05,
+    }));
+    state.heldBlock = null;
+    state.holdSlotUnlocked = false;
+    state.placingFromHold = false;
+    state.hammerMode = false;
+    state.undoStack = [];
+    state.combo = 0;
+    state.lastExitTime = 0;
+    state.exitedCount = 0;
+    state.status = 'playing';
+    state.tutorialDone = lvl > 1;
+    state.particles = [];
+    state.popups = [];
+    state.shakeMag = 0;
+    dragState = null;
+    currentLevelHint = data.hint || null;
+    winOverlay.classList.remove('show');
+    failOverlay.classList.remove('show');
+    updateHUD();
+    resizeCanvas();
+  }
+
+  function snapshotState() {
+    return {
+      movesLeft: state.movesLeft,
+      combo: state.combo,
+      exitedCount: state.exitedCount,
+      heldBlock: state.heldBlock ? {
+        id: state.heldBlock.id,
+        shapeKey: state.heldBlock.shapeKey,
+        cells: cloneCells(state.heldBlock.cells),
+        x: state.heldBlock.x,
+        y: state.heldBlock.y,
+        color: state.heldBlock.color,
+        innerColor: state.heldBlock.innerColor,
+        lockCount: state.heldBlock.lockCount,
+      } : null,
+      blocks: state.blocks
+        .filter(b => !b.exiting)
+        .map(b => ({
+          id: b.id,
+          shapeKey: b.shapeKey,
+          cells: cloneCells(b.cells),
+          x: b.x,
+          y: b.y,
+          color: b.color,
+          innerColor: b.innerColor,
+          lockCount: b.lockCount,
+        })),
+    };
+  }
+
+  function pushUndo(snap) {
+    state.undoStack.push(snap);
+    if (state.undoStack.length > 25) state.undoStack.shift();
+  }
+
+  function restoreUndo() {
+    if (state.undoStack.length === 0) return false;
+    const snap = state.undoStack.pop();
+    state.movesLeft = snap.movesLeft;
+    state.combo = snap.combo;
+    state.exitedCount = snap.exitedCount;
+    state.heldBlock = snap.heldBlock ? {
+      ...snap.heldBlock,
+      cells: cloneCells(snap.heldBlock.cells),
+      vx: snap.heldBlock.x,
+      vy: snap.heldBlock.y,
+      scale: 1, shake: 0, flash: 0, exiting: false, exitDir: null, exitProgress: 0, spawnDelay: 0,
+    } : null;
+    state.blocks = snap.blocks.map(b => ({
+      ...b,
+      cells: cloneCells(b.cells),
+      vx: b.x,
+      vy: b.y,
+      scale: 0.92,
+      shake: 0,
+      flash: 0.4,
+      exiting: false,
+      exitDir: null,
+      exitProgress: 0,
+      spawnDelay: 0,
+    }));
+    state.placingFromHold = false;
+    state.hammerMode = false;
+    sound.playUndo();
+    haptic(10);
+    updateHUD();
+    return true;
+  }
+
+  function activeBlocks() {
+    return state.blocks.filter(b => !b.exiting);
+  }
+
+  function getBlockBounds(block, ox = block.x, oy = block.y) {
+    let minX = 99, maxX = -99, minY = 99, maxY = -99;
+    for (const [dx, dy] of block.cells) {
+      const cx = ox + dx, cy = oy + dy;
+      if (cx < minX) minX = cx;
+      if (cx > maxX) maxX = cx;
+      if (cy < minY) minY = cy;
+      if (cy > maxY) maxY = cy;
+    }
+    return { minX, maxX, minY, maxY };
+  }
+
+  function isCellSetFree(cells, gx, gy, ignoreId = -1) {
+    for (const [dx, dy] of cells) {
+      const cx = gx + dx;
+      const cy = gy + dy;
+      if (cx < 0 || cy < 0 || cx >= GRID || cy >= GRID) return false;
+      for (const other of state.blocks) {
+        if (other.id === ignoreId || other.exiting) continue;
+        for (const [odx, ody] of other.cells) {
+          if (other.x + odx === cx && other.y + ody === cy) return false;
+        }
+      }
+    }
+    return true;
+  }
+
+  // Check if floating rect overlaps another block (for smooth continuous sweeping)
+  function continuousClear(block, fx, fy) {
+    const eps = 0.08;
+    for (const [dx, dy] of block.cells) {
+      const ax = fx + dx, ay = fy + dy;
+      if (ax < -0.02 || ay < -0.02 || ax + 1 > GRID + 0.02 || ay + 1 > GRID + 0.02) {
+        return false;
+      }
+      for (const other of state.blocks) {
+        if (other.id === block.id || other.exiting) continue;
+        for (const [odx, ody] of other.cells) {
+          const bx = other.x + odx, by = other.y + ody;
+          if (
+            ax < bx + 1 - eps &&
+            ax + 1 > bx + eps &&
+            ay < by + 1 - eps &&
+            ay + 1 > by + eps
+          ) {
+            return false;
+          }
+        }
+      }
+    }
+    return true;
+  }
+
+  // Find a matching gate on `side` that can accept `block` at integer position `(gx, gy)`
+  function findMatchingGate(block, side, gx = block.x, gy = block.y, allowNearSnap = false) {
+    if (block.lockCount > 0) return null;
+    const b = getBlockBounds(block, gx, gy);
+    const edgeTol = allowNearSnap ? 0.35 : 0.02;
+
+    if (side === 'top' && b.minY > edgeTol) return null;
+    if (side === 'bottom' && b.maxY < GRID - 1 - edgeTol) return null;
+    if (side === 'left' && b.minX > edgeTol) return null;
+    if (side === 'right' && b.maxX < GRID - 1 - edgeTol) return null;
+
+    const spanStart = (side === 'top' || side === 'bottom') ? b.minX : b.minY;
+    const spanEnd = (side === 'top' || side === 'bottom') ? b.maxX + 1 : b.maxY + 1;
+    const snapTol = allowNearSnap ? 0.32 : 0.01;
+
+    for (const g of state.gates) {
+      if (g.side !== side || g.color !== block.color) continue;
+      if (spanStart >= g.start - snapTol && spanEnd <= g.start + g.length + snapTol) {
+        return g;
+      }
+    }
+    return null;
+  }
+
+  function findBestMatchingGateForBlock(block) {
+    for (const s of ['top', 'right', 'bottom', 'left']) {
+      const g = findMatchingGate(block, s, block.vx, block.vy, true);
+      if (g) return g;
+    }
+    return null;
+  }
+
+  /* =========================================================================
+   * 9. JUICE: PARTICLES, POPUPS, SCREEN SHAKE
+   * ========================================================================= */
+  function spawnBurst(cx, cy, colorHex, count = 18, power = 1) {
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = (65 + Math.random() * 170) * power;
+      state.particles.push({
+        x: cx,
+        y: cy,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 40 * power,
+        size: (4 + Math.random() * 6.5) * (0.7 + power * 0.35),
+        color: i % 5 === 0 ? '#FFFFFF' : colorHex,
+        rot: Math.random() * Math.PI,
+        vrot: (Math.random() - 0.5) * 10,
+        life: 0,
+        maxLife: 0.42 + Math.random() * 0.35,
+        shape: Math.random() < 0.45 ? 'circle' : 'square',
+      });
+    }
+  }
+
+  function addPopup(cx, cy, text, color = '#FFFFFF') {
+    state.popups.push({
+      x: cx,
+      y: cy,
+      text,
+      color,
+      life: 0,
+      maxLife: 0.9,
+    });
+  }
+
+  function triggerShake(amount = 6) {
+    state.shakeMag = Math.max(state.shakeMag, amount);
+  }
+
+  function blockCenterPx(block) {
+    const b = getBlockBounds(block, block.vx, block.vy);
+    return {
+      x: layout.boardX + ((b.minX + b.maxX + 1) / 2) * layout.cell,
+      y: layout.boardY + ((b.minY + b.maxY + 1) / 2) * layout.cell,
+    };
+  }
+
+  function unlockOtherBlocks(excludeId = -1) {
+    let anyUnlocked = false;
+    for (const ob of state.blocks) {
+      if (ob.id === excludeId || ob.exiting || ob.lockCount <= 0) continue;
+      ob.lockCount = Math.max(0, ob.lockCount - 1);
+      ob.flash = 0.7;
+      ob.shake = 0.25;
+      if (ob.lockCount === 0) {
+        anyUnlocked = true;
+        const p = blockCenterPx(ob);
+        spawnBurst(p.x, p.y, '#FBBF24', 16, 0.95);
+        addPopup(p.x, p.y - 8, 'UNLOCKED!', '#FDE047');
+      }
+    }
+    if (anyUnlocked) {
+      sound.playUnlock();
+    }
+  }
+
+  /* =========================================================================
+   * 10. BLOCK EXIT, PEEL MULTI-LAYER & WIN/FAIL FLOW
+   * ========================================================================= */
+  function triggerBlockExit(block, gate, snapBeforeMove) {
+    const now = performance.now();
+    if (now - state.lastExitTime < 3500) {
+      state.combo = Math.min(6, state.combo + 1);
+    } else {
+      state.combo = 1;
+    }
+    state.lastExitTime = now;
+
+    // Push undo before completing this move (if not already pushed)
+    if (snapBeforeMove) pushUndo(snapBeforeMove);
+
+    // Count move
+    state.movesLeft = Math.max(0, state.movesLeft - 1);
+    state.tutorialDone = true;
+    gate.bounce = 1;
+    gate.glow = 1;
+
+    const pt = blockCenterPx(block);
+    const colHex = COLORS[block.color].main;
+
+    if (block.innerColor) {
+      // Peel outer layer! Reveal inner color block right here on the board
+      const nextColor = block.innerColor;
+      block.color = nextColor;
+      block.innerColor = null;
+      block.flash = 1;
+      block.scale = 1.18;
+      block.shake = 0.3;
+      spawnBurst(pt.x, pt.y, colHex, 24, 1.1);
+      sound.playLayerBreak();
+      haptic(18);
+      triggerShake(5.5);
+      const reward = 10 + state.combo * 2;
+      state.coins += reward;
+      saveProgress();
+      addPopup(pt.x, pt.y - 10, `CRACK! +${reward}`, '#FFFFFF');
+      unlockOtherBlocks(block.id);
+      updateHUD();
+      return;
+    }
+
+    // Full block exit!
+    block.exiting = true;
+    block.exitDir = gate.side;
+    block.exitProgress = 0;
+    state.exitedCount++;
+
+    // Gate mouth explosion
+    let ex = pt.x, ey = pt.y;
+    if (gate.side === 'top') ey = layout.boardY;
+    if (gate.side === 'bottom') ey = layout.boardY + layout.boardSize;
+    if (gate.side === 'left') ex = layout.boardX;
+    if (gate.side === 'right') ex = layout.boardX + layout.boardSize;
+
+    spawnBurst(ex, ey, colHex, 26, 1.15);
+    spawnBurst(pt.x, pt.y, COLORS[block.color].light, 10, 0.85);
+    sound.playExit(state.combo);
+    haptic(20);
+    triggerShake(5);
+
+    const reward = 10 + (state.combo > 1 ? state.combo * 4 : 0);
+    state.coins += reward;
+    saveProgress();
+    const label = state.combo >= 2 ? `COMBO x${state.combo}! +${reward}` : `+${reward}`;
+    addPopup(ex, Math.max(24, Math.min(layout.cssH - 24, ey)), label, state.combo >= 2 ? '#FDE047' : '#FFFFFF');
+
+    unlockOtherBlocks(block.id);
+    updateHUD();
+
+    // Check Win!
+    const remaining = state.blocks.filter(b => !b.exiting).length + (state.heldBlock ? 1 : 0);
+    if (remaining === 0) {
+      handleWin();
+    } else if (state.movesLeft <= 0) {
+      handleFail('moves');
+    }
+  }
+
+  function handleWin() {
+    if (state.status !== 'playing') return;
+    state.status = 'won';
+    sound.playWin();
+    haptic(30);
+    // Confetti shower
+    for (let i = 0; i < 4; i++) {
+      setTimeout(() => {
+        const c = COLORS[COLOR_KEYS[Math.floor(Math.random() * COLOR_KEYS.length)]].main;
+        spawnBurst(
+          layout.cssW * (0.2 + Math.random() * 0.6),
+          layout.cssH * (0.25 + Math.random() * 0.4),
+          c,
+          20,
+          1.25
+        );
+      }, i * 140);
+    }
+
+    const ratio = state.movesLeft / Math.max(1, state.movesStart);
+    const stars = ratio >= 0.4 ? 3 : ratio >= 0.18 ? 2 : 1;
+    const bonus = 30 + state.level * 10 + stars * 10;
+    state.coins += bonus;
+    saveProgress();
+    updateHUD();
+
+    setTimeout(() => {
+      document.getElementById('winTitle').textContent = `Level ${state.level} Cleared!`;
+      document.getElementById('winCoins').textContent = bonus;
+      document.getElementById('winSub').textContent =
+        stars === 3 ? 'Flawless jam mastery!' :
+        stars === 2 ? 'Great sorting speed!' :
+        'Nicely escaped! Try faster next time.';
+      const starEls = document.querySelectorAll('#starsRow .star-item');
+      starEls.forEach((el, idx) => {
+        el.classList.remove('earned');
+        if (idx < stars) setTimeout(() => el.classList.add('earned'), 180 + idx * 180);
+      });
+      winOverlay.classList.add('show');
+    }, 520);
+  }
+
+  function handleFail(reason) {
+    if (state.status !== 'playing') return;
+    state.status = 'failed';
+    dragState = null;
+    state.hammerMode = false;
+    state.placingFromHold = false;
+    sound.playFail();
+    haptic(35);
+    document.getElementById('failEmoji').textContent = reason === 'time' ? '⏰' : '🚫';
+    document.getElementById('failTitle').textContent = reason === 'time' ? "Time's Up!" : 'Out of Moves!';
+    document.getElementById('failSub').textContent =
+      'Watch a quick ad for a second chance (+30s & +5 Moves) and keep your board!';
+    failOverlay.classList.add('show');
+    updateHUD();
+  }
+
+  /* =========================================================================
+   * 11. POINTER DRAG-AND-DROP + HOLD SLOT + HAMMER
+   * ========================================================================= */
+  let dragState = null;
+  let lastAlignedGateId = null;
+
+  function canvasPoint(e) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: e.clientX - rect.left,
+      y: e.clientY - rect.top,
+    };
+  }
+
+  function hitTestBlock(px, py) {
+    const gx = (px - layout.boardX) / layout.cell;
+    const gy = (py - layout.boardY) / layout.cell;
+    // Direct cell hit first
+    for (let i = state.blocks.length - 1; i >= 0; i--) {
+      const b = state.blocks[i];
+      if (b.exiting) continue;
+      for (const [dx, dy] of b.cells) {
+        if (gx >= b.vx + dx - 0.08 && gx <= b.vx + dx + 1.08 && gy >= b.vy + dy - 0.08 && gy <= b.vy + dy + 1.08) {
+          return b;
+        }
+      }
+    }
+    return null;
+  }
+
+  function isPointerOverHoldSlot(clientX, clientY) {
+    const r = holdSlotEl.getBoundingClientRect();
+    const pad = 16;
+    return (
+      clientX >= r.left - pad &&
+      clientX <= r.right + pad &&
+      clientY >= r.top - pad &&
+      clientY <= r.bottom + pad
+    );
+  }
+
+  function tryPlaceFromHold(px, py) {
+    const b = state.heldBlock;
+    if (!b) return false;
+    const dims = shapeDims(b.cells);
+    const rawX = Math.round((px - layout.boardX) / layout.cell - dims.w / 2);
+    const rawY = Math.round((py - layout.boardY) / layout.cell - dims.h / 2);
+
+    // Search nearest valid cell spot
+    let best = null;
+    let bestDist = 999;
+    for (let y = 0; y <= GRID - dims.h; y++) {
+      for (let x = 0; x <= GRID - dims.w; x++) {
+        if (isCellSetFree(b.cells, x, y)) {
+          const d = Math.hypot(x - rawX, y - rawY);
+          if (d < bestDist) {
+            bestDist = d;
+            best = { x, y };
+          }
+        }
+      }
+    }
+    if (!best) {
+      showToast('No room for this block!');
+      sound.playLockedRattle();
+      return false;
+    }
+
+    pushUndo(snapshotState());
+    b.x = best.x;
+    b.y = best.y;
+    b.vx = best.x;
+    b.vy = best.y;
+    b.scale = 1.2;
+    b.flash = 0.5;
+    b.exiting = false;
+    b.exitDir = null;
+    b.exitProgress = 0;
+    state.blocks.push(b);
+    state.heldBlock = null;
+    state.placingFromHold = false;
+    sound.playSlotOut();
+    haptic(14);
+    const pt = blockCenterPx(b);
+    spawnBurst(pt.x, pt.y, COLORS[b.color].light, 10, 0.7);
+    updateHUD();
+    return true;
+  }
+
+  function smashBlockWithHammer(block) {
+    pushUndo(snapshotState());
+    const pt = blockCenterPx(block);
+    const colHex = COLORS[block.color].main;
+    spawnBurst(pt.x, pt.y, colHex, 34, 1.35);
+    spawnBurst(pt.x, pt.y, '#FFFFFF', 14, 1.0);
+    triggerShake(10);
+    sound.playHammer();
+    haptic(35);
+    addPopup(pt.x, pt.y - 8, 'SMASH!', '#FCA5A5');
+
+    state.blocks = state.blocks.filter(b => b.id !== block.id);
+    state.exitedCount++;
+    state.hammerMode = false;
+    if (state.boosters.hammer > 0) state.boosters.hammer--;
+    unlockOtherBlocks(block.id);
+    updateHUD();
+
+    const remaining = state.blocks.filter(b => !b.exiting).length + (state.heldBlock ? 1 : 0);
+    if (remaining === 0) handleWin();
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    sound.unlock();
+    if (state.status !== 'playing' || adActive) return;
+    e.preventDefault();
+    const p = canvasPoint(e);
+
+    // 1. Placing held block mode
+    if (state.placingFromHold && state.heldBlock) {
+      tryPlaceFromHold(p.x, p.y);
+      return;
+    }
+
+    const block = hitTestBlock(p.x, p.y);
+    if (!block) return;
+
+    // 2. Hammer booster mode
+    if (state.hammerMode) {
+      smashBlockWithHammer(block);
+      return;
+    }
+
+    // 3. Locked block check
+    if (block.lockCount > 0) {
+      block.shake = 0.4;
+      sound.playLockedRattle();
+      haptic(18);
+      showToast(`🔒 Unlock ${block.lockCount} more block${block.lockCount > 1 ? 's' : ''}!`);
+      return;
+    }
+
+    // 4. Begin smooth drag
+    canvas.setPointerCapture?.(e.pointerId);
+    const snap = snapshotState();
+    dragState = {
+      pointerId: e.pointerId,
+      block,
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      startX: block.x,
+      startY: block.y,
+      lastCellX: block.x,
+      lastCellY: block.y,
+      snap,
+      moved: false,
+      overHold: false,
+      outwardPush: { side: null, amount: 0 },
+    };
+    block.scale = 1.05;
+    sound.playGrab();
+    haptic(8);
+    lastAlignedGateId = null;
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (!dragState || e.pointerId !== dragState.pointerId || state.status !== 'playing' || adActive) return;
+    const b = dragState.block;
+    if (b.exiting) return;
+
+    // Check hover over unlocked empty holding slot
+    const canDropToHold = state.holdSlotUnlocked && !state.heldBlock;
+    const overHold = canDropToHold && isPointerOverHoldSlot(e.clientX, e.clientY);
+    dragState.overHold = overHold;
+    holdSlotEl.classList.toggle('drag-over', overHold);
+
+    if (overHold) {
+      return;
+    }
+
+    const rawDx = (e.clientX - dragState.startClientX) / layout.cell;
+    const rawDy = (e.clientY - dragState.startClientY) / layout.cell;
+    const targetX = dragState.startX + rawDx;
+    const targetY = dragState.startY + rawDy;
+
+    // Axis-by-axis sub-stepped sweeping for silky smooth collision without jitter
+    const steps = 10;
+    let curX = b.vx;
+    let curY = b.vy;
+    const deltaX = targetX - curX;
+    const deltaY = targetY - curY;
+    const moveXFirst = Math.abs(deltaX) >= Math.abs(deltaY);
+
+    function sweepAxis(axis, total) {
+      if (Math.abs(total) < 0.001) return;
+      const step = total / steps;
+      for (let i = 0; i < steps; i++) {
+        const nx = axis === 'x' ? curX + step : curX;
+        const ny = axis === 'y' ? curY + step : curY;
+        if (continuousClear(b, nx, ny)) {
+          curX = nx;
+          curY = ny;
+        } else {
+          // Subtle corner nudge assist: if blocked by <0.25 cell on perpendicular axis, gently align
+          const perp = axis === 'x' ? Math.round(curY) : Math.round(curX);
+          const diffPerp = axis === 'x' ? perp - curY : perp - curX;
+          if (Math.abs(diffPerp) < 0.34) {
+            const ax = axis === 'x' ? curX + step : perp;
+            const ay = axis === 'y' ? curY + step : perp;
+            if (continuousClear(b, ax, ay)) {
+              curX = ax;
+              curY = ay;
+              continue;
+            }
+          }
+          break;
+        }
+      }
+    }
+
+    if (moveXFirst) {
+      sweepAxis('x', deltaX);
+      sweepAxis('y', deltaY);
+    } else {
+      sweepAxis('y', deltaY);
+      sweepAxis('x', deltaX);
+    }
+
+    // Clamp cleanly inside board
+    const dims = shapeDims(b.cells);
+    curX = Math.max(0, Math.min(GRID - dims.w, curX));
+    curY = Math.max(0, Math.min(GRID - dims.h, curY));
+
+    b.vx = curX;
+    b.vy = curY;
+
+    // Update logical grid cell whenever passing center
+    const rx = Math.round(curX);
+    const ry = Math.round(curY);
+    if ((rx !== dragState.lastCellX || ry !== dragState.lastCellY) && isCellSetFree(b.cells, rx, ry, b.id)) {
+      b.x = rx;
+      b.y = ry;
+      dragState.lastCellX = rx;
+      dragState.lastCellY = ry;
+      dragState.moved = true;
+      sound.playTick();
+      haptic(6);
+    }
+
+    // Detect outward push into a matching gate!
+    const pushLeft = curX <= 0.06 ? -(targetX - 0) : 0;
+    const pushRight = curX >= GRID - dims.w - 0.06 ? targetX - (GRID - dims.w) : 0;
+    const pushTop = curY <= 0.06 ? -(targetY - 0) : 0;
+    const pushBottom = curY >= GRID - dims.h - 0.06 ? targetY - (GRID - dims.h) : 0;
+
+    const candidates = [
+      { side: 'top', push: pushTop },
+      { side: 'bottom', push: pushBottom },
+      { side: 'left', push: pushLeft },
+      { side: 'right', push: pushRight },
+    ].sort((a, z) => z.push - a.push);
+
+    const bestGate = findBestMatchingGateForBlock(b);
+    if (bestGate) {
+      bestGate.glow = Math.max(bestGate.glow, 0.85);
+      const gid = `${bestGate.side}-${bestGate.start}-${bestGate.color}`;
+      if (lastAlignedGateId !== gid) {
+        lastAlignedGateId = gid;
+        sound.playGateAlign();
+      }
+    } else {
+      lastAlignedGateId = null;
+    }
+
+    const topPush = candidates[0];
+    if (topPush.push > 0) {
+      const gate = findMatchingGate(b, topPush.side, curX, curY, true);
+      if (gate) {
+        // Elastic pull anticipation
+        const pull = Math.min(0.28, topPush.push * 0.6);
+        if (topPush.side === 'top') b.vy = -pull;
+        if (topPush.side === 'bottom') b.vy = (GRID - dims.h) + pull;
+        if (topPush.side === 'left') b.vx = -pull;
+        if (topPush.side === 'right') b.vx = (GRID - dims.w) + pull;
+        dragState.outwardPush = { side: topPush.side, amount: topPush.push };
+
+        // Auto-exit once pushed sufficiently into the gate!
+        if (topPush.push >= 0.34) {
+          // Snap perfectly aligned along perpendicular axis before exiting
+          b.x = Math.max(0, Math.min(GRID - dims.w, Math.round(curX)));
+          b.y = Math.max(0, Math.min(GRID - dims.h, Math.round(curY)));
+          b.vx = b.x;
+          b.vy = b.y;
+          const snap = dragState.snap;
+          holdSlotEl.classList.remove('drag-over');
+          dragState = null;
+          triggerBlockExit(b, gate, snap);
+        }
+      } else {
+        dragState.outwardPush = { side: null, amount: 0 };
+      }
+    } else {
+      dragState.outwardPush = { side: null, amount: 0 };
+    }
+  });
+
+  function finishDrag(e) {
+    if (!dragState || (e && e.pointerId !== undefined && e.pointerId !== dragState.pointerId)) return;
+    const ds = dragState;
+    const b = ds.block;
+    dragState = null;
+    holdSlotEl.classList.remove('drag-over');
+    if (b.exiting) return;
+
+    // 1. Stash into Holding Slot if released over it!
+    if (ds.overHold && state.holdSlotUnlocked && !state.heldBlock) {
+      pushUndo(ds.snap);
+      state.heldBlock = { ...b, scale: 1, shake: 0, flash: 0 };
+      state.blocks = state.blocks.filter(x => x.id !== b.id);
+      state.movesLeft = Math.max(0, state.movesLeft - 1);
+      sound.playSlotIn();
+      haptic(16);
+      showToast('📦 Block stored in Hold Slot!');
+      updateHUD();
+      if (state.movesLeft <= 0 && state.blocks.length > 0) handleFail('moves');
+      return;
+    }
+
+    // 2. If released gently right against a matching gate, exit automatically!
+    const snapX = Math.round(b.vx);
+    const snapY = Math.round(b.vy);
+    if (isCellSetFree(b.cells, snapX, snapY, b.id)) {
+      b.x = snapX;
+      b.y = snapY;
+    }
+    b.scale = 1;
+
+    if (ds.outwardPush && ds.outwardPush.amount >= 0.14 && ds.outwardPush.side) {
+      const g = findMatchingGate(b, ds.outwardPush.side, b.x, b.y, true);
+      if (g) {
+        triggerBlockExit(b, g, ds.snap);
+        return;
+      }
+    }
+
+    // 3. Commit move if block ended on a new grid cell
+    if (b.x !== ds.startX || b.y !== ds.startY) {
+      pushUndo(ds.snap);
+      state.movesLeft = Math.max(0, state.movesLeft - 1);
+      sound.playDrop();
+      updateHUD();
+      if (state.movesLeft <= 0) handleFail('moves');
+    } else {
+      sound.playDrop();
+    }
+  }
+
+  window.addEventListener('pointerup', finishDrag);
+  window.addEventListener('pointercancel', finishDrag);
+
+  /* =========================================================================
+   * 12. BOOSTERS & UI CONTROLS
+   * ========================================================================= */
+  holdSlotEl.addEventListener('click', () => {
+    sound.unlock();
+    if (state.status !== 'playing' || adActive) return;
+
+    if (!state.holdSlotUnlocked) {
+      // Rewarded Ad Hook #1: Unlock Extra Holding Slot
+      showRewardedAd('unlock_slot', () => {
+        state.holdSlotUnlocked = true;
+        showToast('📦 Hold Slot Unlocked! Drag any block up!');
+        updateHUD();
+      });
+      return;
+    }
+
+    if (state.heldBlock) {
+      state.hammerMode = false;
+      state.placingFromHold = !state.placingFromHold;
+      sound.playGrab();
+      updateHUD();
+    } else {
+      showToast('Drag any blocking piece up into this slot!');
+    }
+  });
+
+  bannerCancel.addEventListener('click', () => {
+    state.hammerMode = false;
+    state.placingFromHold = false;
+    updateHUD();
+  });
+
+  btnUndo.addEventListener('click', () => {
+    sound.unlock();
+    if (state.status !== 'playing' || adActive) return;
+    if (state.undoStack.length === 0) {
+      showToast('No moves to undo yet!');
+      return;
+    }
+    if (state.boosters.undo > 0) {
+      state.boosters.undo--;
+      restoreUndo();
+    } else {
+      // Rewarded Ad Hook #2: Undo Booster
+      showRewardedAd('booster', () => {
+        restoreUndo();
+      });
+    }
+  });
+
+  function performShuffle() {
+    const alive = activeBlocks();
+    if (alive.length < 2) {
+      showToast('Need at least 2 blocks to shuffle!');
+      return false;
+    }
+    pushUndo(snapshotState());
+
+    // Collect valid compatible colors per block from existing gates
+    const colorsPerBlock = alive.map(b => {
+      const valid = new Set();
+      for (const g of state.gates) {
+        if (blockFitsGateOnSide(b, g.side, g.length)) valid.add(g.color);
+      }
+      return Array.from(valid);
+    });
+
+    // Shuffle colors while preserving gate solvability
+    for (let i = 0; i < alive.length; i++) {
+      const opts = colorsPerBlock[i];
+      if (!opts.length) continue;
+      const otherOpts = opts.filter(c => c !== alive[i].color);
+      const nextColor = otherOpts.length ? otherOpts[Math.floor(Math.random() * otherOpts.length)] : opts[0];
+      alive[i].color = nextColor;
+      if (alive[i].innerColor) {
+        const innerOpts = opts.filter(c => c !== nextColor);
+        if (innerOpts.length) alive[i].innerColor = innerOpts[Math.floor(Math.random() * innerOpts.length)];
+      }
+      alive[i].flash = 0.85;
+      alive[i].scale = 1.12;
+      const pt = blockCenterPx(alive[i]);
+      spawnBurst(pt.x, pt.y, COLORS[nextColor].light, 10, 0.75);
+    }
+
+    sound.playShuffle();
+    haptic(18);
+    showToast('🔀 Colors Shuffled!');
+    updateHUD();
+    return true;
+  }
+
+  btnShuffle.addEventListener('click', () => {
+    sound.unlock();
+    if (state.status !== 'playing' || adActive) return;
+    if (activeBlocks().length < 2) {
+      showToast('Need at least 2 blocks to shuffle!');
+      return;
+    }
+    if (state.boosters.shuffle > 0) {
+      state.boosters.shuffle--;
+      performShuffle();
+    } else {
+      // Rewarded Ad Hook #2: Shuffle Booster
+      showRewardedAd('booster', () => {
+        performShuffle();
+      });
+    }
+  });
+
+  btnHammer.addEventListener('click', () => {
+    sound.unlock();
+    if (state.status !== 'playing' || adActive) return;
+    if (state.hammerMode) {
+      state.hammerMode = false;
+      updateHUD();
+      return;
+    }
+    if (activeBlocks().length === 0) return;
+
+    if (state.boosters.hammer > 0) {
+      state.placingFromHold = false;
+      state.hammerMode = true;
+      sound.playGrab();
+      updateHUD();
+    } else {
+      // Rewarded Ad Hook #2: Hammer Booster
+      showRewardedAd('booster', () => {
+        state.boosters.hammer = 1;
+        state.placingFromHold = false;
+        state.hammerMode = true;
+        showToast('🔨 Hammer Ready! Tap a block to smash!');
+        updateHUD();
+      });
+    }
+  });
+
+  // Revive (Rewarded Ad Hook #3)
+  document.getElementById('reviveBtn').addEventListener('click', () => {
+    sound.unlock();
+    if (adActive) return;
+    showRewardedAd('revive', () => {
+      failOverlay.classList.remove('show');
+      state.timeLeft += 30;
+      state.movesLeft += 5;
+      state.status = 'playing';
+      showToast('✨ +30s & +5 Moves Added!');
+      updateHUD();
+    });
+  });
+
+  document.getElementById('failRestartBtn').addEventListener('click', () => {
+    sound.unlock();
+    loadLevel(state.level);
+  });
+
+  document.getElementById('nextLevelBtn').addEventListener('click', () => {
+    sound.unlock();
+    loadLevel(state.level + 1);
+    saveProgress();
+  });
+
+  restartBtn.addEventListener('click', () => {
+    sound.unlock();
+    if (adActive) return;
+    sound.playGrab();
+    loadLevel(state.level);
+  });
+
+  soundBtn.addEventListener('click', () => {
+    sound.toggle();
+    updateSoundUI();
+  });
+
+  /* =========================================================================
+   * 13. UNIFIED POLYOMINO CANVAS RENDERING
+   * ========================================================================= */
+  function roundRect(c, x, y, w, h, r) {
+    const rr = Math.min(r, w / 2, h / 2);
+    c.beginPath();
+    c.moveTo(x + rr, y);
+    c.arcTo(x + w, y, x + w, y + h, rr);
+    c.arcTo(x + w, y + h, x, y + h, rr);
+    c.arcTo(x, y + h, x, y, rr);
+    c.arcTo(x, y, x + w, y, rr);
+    c.closePath();
+  }
+
+  function hasCell(cellSet, dx, dy) {
+    return cellSet.has(`${dx},${dy}`);
+  }
+
+  function traceUnifiedShape(c, cells, ox, oy, cellSize, inset, cornerR) {
+    const set = new Set(cells.map(([dx, dy]) => `${dx},${dy}`));
+    const bleed = 0.6; // prevents sub-pixel anti-aliasing hairline seams between joined cells
+    c.beginPath();
+    for (const [dx, dy] of cells) {
+      const right = hasCell(set, dx + 1, dy);
+      const left = hasCell(set, dx - 1, dy);
+      const down = hasCell(set, dx, dy + 1);
+      const up = hasCell(set, dx, dy - 1);
+
+      const x0 = ox + dx * cellSize + (left ? -bleed : inset);
+      const y0 = oy + dy * cellSize + (up ? -bleed : inset);
+      const x1 = ox + (dx + 1) * cellSize - (right ? -bleed : inset);
+      const y1 = oy + (dy + 1) * cellSize - (down ? -bleed : inset);
+
+      const rTL = (!up && !left) ? cornerR : 0;
+      const rTR = (!up && !right) ? cornerR : 0;
+      const rBR = (!down && !right) ? cornerR : 0;
+      const rBL = (!down && !left) ? cornerR : 0;
+
+      c.moveTo(x0 + rTL, y0);
+      c.lineTo(x1 - rTR, y0);
+      if (rTR) c.quadraticCurveTo(x1, y0, x1, y0 + rTR);
+      c.lineTo(x1, y1 - rBR);
+      if (rBR) c.quadraticCurveTo(x1, y1, x1 - rBR, y1);
+      c.lineTo(x0 + rBL, y1);
+      if (rBL) c.quadraticCurveTo(x0, y1, x0, y1 - rBL);
+      c.lineTo(x0, y0 + rTL);
+      if (rTL) c.quadraticCurveTo(x0, y0, x0 + rTL, y0);
+      c.closePath();
+    }
+  }
+
+  function strokeExteriorEdges(c, cells, ox, oy, cellSize, inset, cornerR) {
+    const set = new Set(cells.map(([dx, dy]) => `${dx},${dy}`));
+    c.beginPath();
+    for (const [dx, dy] of cells) {
+      const right = hasCell(set, dx + 1, dy);
+      const left = hasCell(set, dx - 1, dy);
+      const down = hasCell(set, dx, dy + 1);
+      const up = hasCell(set, dx, dy - 1);
+
+      const x0 = ox + dx * cellSize + (left ? 0 : inset);
+      const y0 = oy + dy * cellSize + (up ? 0 : inset);
+      const x1 = ox + (dx + 1) * cellSize - (right ? 0 : inset);
+      const y1 = oy + (dy + 1) * cellSize - (down ? 0 : inset);
+
+      const rTL = (!up && !left) ? cornerR : 0;
+      const rTR = (!up && !right) ? cornerR : 0;
+      const rBR = (!down && !right) ? cornerR : 0;
+      const rBL = (!down && !left) ? cornerR : 0;
+
+      if (!up) {
+        c.moveTo(x0 + rTL, y0);
+        c.lineTo(x1 - rTR, y0);
+        if (rTR) c.quadraticCurveTo(x1, y0, x1, y0 + rTR);
+      }
+      if (!right) {
+        c.moveTo(x1, y0 + rTR);
+        c.lineTo(x1, y1 - rBR);
+        if (rBR) c.quadraticCurveTo(x1, y1, x1 - rBR, y1);
+      }
+      if (!down) {
+        c.moveTo(x1 - rBR, y1);
+        c.lineTo(x0 + rBL, y1);
+        if (rBL) c.quadraticCurveTo(x0, y1, x0, y1 - rBL);
+      }
+      if (!left) {
+        c.moveTo(x0, y1 - rBL);
+        c.lineTo(x0, y0 + rTL);
+        if (rTL) c.quadraticCurveTo(x0, y0, x0 + rTL, y0);
+      }
+    }
+    c.stroke();
+  }
+
+  function drawColorGlyph(c, glyph, cx, cy, r, fill) {
+    c.save();
+    c.fillStyle = fill;
+    c.beginPath();
+    if (glyph === 'circle') {
+      c.arc(cx, cy, r * 0.72, 0, Math.PI * 2);
+    } else if (glyph === 'diamond') {
+      c.moveTo(cx, cy - r * 0.85);
+      c.lineTo(cx + r * 0.85, cy);
+      c.lineTo(cx, cy + r * 0.85);
+      c.lineTo(cx - r * 0.85, cy);
+      c.closePath();
+    } else if (glyph === 'triangle') {
+      c.moveTo(cx, cy - r * 0.8);
+      c.lineTo(cx + r * 0.85, cy + r * 0.65);
+      c.lineTo(cx - r * 0.85, cy + r * 0.65);
+      c.closePath();
+    } else if (glyph === 'square') {
+      roundRect(c, cx - r * 0.65, cy - r * 0.65, r * 1.3, r * 1.3, r * 0.25);
+    } else if (glyph === 'plus') {
+      const w = r * 0.42;
+      c.rect(cx - w, cy - r * 0.8, w * 2, r * 1.6);
+      c.rect(cx - r * 0.8, cy - w, r * 1.6, w * 2);
+    }
+    c.fill();
+    c.restore();
+  }
+
+  function drawGate(g) {
+    const col = COLORS[g.color];
+    const thick = layout.gatePad - 4;
+    const padAlong = 3;
+    const bounce = Math.sin(g.bounce * Math.PI) * 5;
+    let x, y, w, h;
+
+    if (g.side === 'top') {
+      x = layout.boardX + g.start * layout.cell + padAlong;
+      w = g.length * layout.cell - padAlong * 2;
+      h = thick;
+      y = 2 - bounce;
+    } else if (g.side === 'bottom') {
+      x = layout.boardX + g.start * layout.cell + padAlong;
+      w = g.length * layout.cell - padAlong * 2;
+      h = thick;
+      y = layout.cssH - thick - 2 + bounce;
+    } else if (g.side === 'left') {
+      y = layout.boardY + g.start * layout.cell + padAlong;
+      h = g.length * layout.cell - padAlong * 2;
+      w = thick;
+      x = 2 - bounce;
+    } else {
+      y = layout.boardY + g.start * layout.cell + padAlong;
+      h = g.length * layout.cell - padAlong * 2;
+      w = thick;
+      x = layout.cssW - thick - 2 + bounce;
+    }
+
+    // Active drag matching highlight
+    const draggingSame = dragState && dragState.block.color === g.color;
+    const glowAmt = Math.max(g.glow, draggingSame ? 0.45 + 0.25 * Math.sin(state.pulseTime * 9) : 0);
+
+    ctx.save();
+    if (glowAmt > 0.05) {
+      ctx.shadowColor = col.main;
+      ctx.shadowBlur = 10 + glowAmt * 18;
+    }
+
+    // Gate body
+    ctx.fillStyle = col.dark;
+    roundRect(ctx, x, y + 1.5, w, h, 8);
+    ctx.fill();
+    ctx.fillStyle = col.main;
+    roundRect(ctx, x, y, w, h - (g.side === 'bottom' ? 0 : 1), 8);
+    ctx.fill();
+
+    // Inner bright lip toward the board
+    ctx.fillStyle = col.light;
+    if (g.side === 'top') roundRect(ctx, x + 4, y + h - 6, w - 8, 4, 2);
+    if (g.side === 'bottom') roundRect(ctx, x + 4, y + 2, w - 8, 4, 2);
+    if (g.side === 'left') roundRect(ctx, x + w - 6, y + 4, 4, h - 8, 2);
+    if (g.side === 'right') roundRect(ctx, x + 2, y + 4, 4, h - 8, 2);
+    ctx.fill();
+
+    // Subtle outward chevron arrows
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = 'rgba(255,255,255,0.88)';
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    const shift = draggingSame ? ((state.pulseTime * 10) % 4) - 2 : 0;
+    const count = Math.max(1, g.length);
+    for (let i = 0; i < count; i++) {
+      const t = (i + 0.5) / count;
+      let ax, ay;
+      ctx.beginPath();
+      if (g.side === 'top') {
+        ax = x + w * t; ay = y + h * 0.45 - shift * 0.6;
+        ctx.moveTo(ax - 5, ay + 2.5); ctx.lineTo(ax, ay - 2.5); ctx.lineTo(ax + 5, ay + 2.5);
+      } else if (g.side === 'bottom') {
+        ax = x + w * t; ay = y + h * 0.55 + shift * 0.6;
+        ctx.moveTo(ax - 5, ay - 2.5); ctx.lineTo(ax, ay + 2.5); ctx.lineTo(ax + 5, ay - 2.5);
+      } else if (g.side === 'left') {
+        ax = x + w * 0.45 - shift * 0.6; ay = y + h * t;
+        ctx.moveTo(ax + 2.5, ay - 5); ctx.lineTo(ax - 2.5, ay); ctx.lineTo(ax + 2.5, ay + 5);
+      } else {
+        ax = x + w * 0.55 + shift * 0.6; ay = y + h * t;
+        ctx.moveTo(ax - 2.5, ay - 5); ctx.lineTo(ax + 2.5, ay); ctx.lineTo(ax - 2.5, ay + 5);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawBlock(b, isDragging = false) {
+    const col = COLORS[b.color];
+    const cell = layout.cell;
+    const inset = 3;
+    const cornerR = Math.max(9, cell * 0.22);
+    const bevel = isDragging ? 8 : 6;
+
+    // Exit animation slide & fade
+    let exitDx = 0, exitDy = 0, exitAlpha = 1, exitScale = 1;
+    if (b.exiting) {
+      const e = b.exitProgress;
+      const dist = e * e * cell * 3.4;
+      if (b.exitDir === 'top') exitDy = -dist;
+      if (b.exitDir === 'bottom') exitDy = dist;
+      if (b.exitDir === 'left') exitDx = -dist;
+      if (b.exitDir === 'right') exitDx = dist;
+      exitAlpha = Math.max(0, 1 - e * 1.15);
+      exitScale = 1 - e * 0.2;
+    }
+
+    const shakeX = b.shake > 0 ? Math.sin(state.pulseTime * 65) * b.shake * 8 : 0;
+    const ox = layout.boardX + b.vx * cell + exitDx + shakeX;
+    const oy = layout.boardY + b.vy * cell + exitDy;
+    const dims = shapeDims(b.cells);
+    const centerX = ox + (dims.w * cell) / 2;
+    const centerY = oy + (dims.h * cell) / 2;
+    const s = b.scale * exitScale;
+
+    ctx.save();
+    ctx.globalAlpha = exitAlpha;
+    ctx.translate(centerX, centerY);
+    ctx.scale(s, s);
+    ctx.translate(-centerX, -centerY);
+
+    // Drop shadow
+    ctx.save();
+    ctx.shadowColor = isDragging ? 'rgba(0,0,0,0.45)' : 'rgba(0,0,0,0.32)';
+    ctx.shadowBlur = isDragging ? 20 : 9;
+    ctx.shadowOffsetY = isDragging ? 11 : 5;
+    traceUnifiedShape(ctx, b.cells, ox, oy, cell, inset, cornerR);
+    ctx.fillStyle = col.dark;
+    ctx.fill();
+    ctx.restore();
+
+    // 3D bottom extrusion base
+    traceUnifiedShape(ctx, b.cells, ox, oy + bevel * 0.5, cell, inset, cornerR);
+    ctx.fillStyle = col.dark;
+    ctx.fill();
+
+    // Main top face (slightly raised)
+    const faceLift = bevel * 0.5;
+    traceUnifiedShape(ctx, b.cells, ox, oy - faceLift, cell, inset, cornerR);
+    const grad = ctx.createLinearGradient(ox, oy - faceLift, ox, oy + dims.h * cell);
+    grad.addColorStop(0, col.light);
+    grad.addColorStop(0.45, col.main);
+    grad.addColorStop(1, col.main);
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // Crisp inner glossy border (exterior perimeter only)
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+    ctx.lineWidth = 1.6;
+    strokeExteriorEdges(ctx, b.cells, ox, oy - faceLift, cell, inset, cornerR);
+
+    // Candy highlight strip per cell
+    for (const [dx, dy] of b.cells) {
+      const gx = ox + dx * cell + inset + 5;
+      const gy = oy - faceLift + dy * cell + inset + 4;
+      const gw = cell - (inset + 5) * 2;
+      const gh = Math.max(5, cell * 0.16);
+      ctx.fillStyle = 'rgba(255,255,255,0.28)';
+      roundRect(ctx, gx, gy, gw, gh, gh / 2);
+      ctx.fill();
+
+      // Subtle colorblind-friendly symbol per cell (only if not inner layer / locked center)
+      if (!b.innerColor && b.lockCount === 0) {
+        drawColorGlyph(
+          ctx,
+          col.glyph,
+          ox + (dx + 0.5) * cell,
+          oy - faceLift + (dy + 0.54) * cell,
+          cell * 0.18,
+          'rgba(255,255,255,0.22)'
+        );
+      }
+    }
+
+    // MULTI-LAYER INNER WINDOW
+    if (b.innerColor) {
+      const inner = COLORS[b.innerColor];
+      const innerInset = Math.max(9, cell * 0.2);
+      traceUnifiedShape(ctx, b.cells, ox, oy - faceLift, cell, innerInset, Math.max(5, cornerR * 0.6));
+      ctx.fillStyle = 'rgba(255,255,255,0.88)';
+      ctx.fill();
+      traceUnifiedShape(ctx, b.cells, ox, oy - faceLift, cell, innerInset + 2.5, Math.max(4, cornerR * 0.45));
+      ctx.fillStyle = inner.main;
+      ctx.fill();
+      ctx.strokeStyle = inner.dark;
+      ctx.lineWidth = 1.2;
+      strokeExteriorEdges(ctx, b.cells, ox, oy - faceLift, cell, innerInset + 2.5, Math.max(4, cornerR * 0.45));
+
+      // "x2" pill on first cell
+      const bx = ox + (b.cells[0][0] + 0.5) * cell;
+      const by = oy - faceLift + (b.cells[0][1] + 0.5) * cell;
+      ctx.fillStyle = 'rgba(15,23,42,0.78)';
+      roundRect(ctx, bx - 12, by - 9, 24, 18, 9);
+      ctx.fill();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = `900 ${Math.max(9, Math.round(cell * 0.19))}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('×2', bx, by + 0.5);
+    }
+
+    // LOCKED OVERLAY BADGE
+    if (b.lockCount > 0) {
+      traceUnifiedShape(ctx, b.cells, ox, oy - faceLift, cell, inset, cornerR);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.32)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+      ctx.lineWidth = 2.4;
+      strokeExteriorEdges(ctx, b.cells, ox, oy - faceLift, cell, inset, cornerR);
+
+      // Compute visual centroid of cells
+      let sx = 0, sy = 0;
+      for (const [dx, dy] of b.cells) { sx += dx + 0.5; sy += dy + 0.5; }
+      const lcx = ox + (sx / b.cells.length) * cell;
+      const lcy = oy - faceLift + (sy / b.cells.length) * cell;
+
+      // Padlock badge
+      ctx.fillStyle = '#0F172A';
+      ctx.beginPath();
+      ctx.arc(lcx, lcy, Math.max(13, cell * 0.28), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#FBBF24';
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+
+      ctx.fillStyle = '#FDE047';
+      ctx.font = `900 ${Math.max(12, Math.round(cell * 0.27))}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`🔒${b.lockCount}`, lcx, lcy + 1);
+    }
+
+    // White impact flash
+    if (b.flash > 0.02) {
+      traceUnifiedShape(ctx, b.cells, ox, oy - faceLift, cell, inset, cornerR);
+      ctx.fillStyle = `rgba(255,255,255,${b.flash * 0.65})`;
+      ctx.fill();
+    }
+
+    // Hammer pulse ring on all blocks when hammer active
+    if (state.hammerMode) {
+      const pulse = 0.5 + 0.5 * Math.sin(state.pulseTime * 10);
+      ctx.strokeStyle = `rgba(255, 255, 255, ${0.45 + pulse * 0.5})`;
+      ctx.lineWidth = 2.5 + pulse * 1.8;
+      strokeExteriorEdges(ctx, b.cells, ox, oy - faceLift, cell, inset, cornerR);
+    }
+
+    ctx.restore();
+  }
+
+  function drawTutorialHand() {
+    if (state.level !== 1 || state.tutorialDone || state.status !== 'playing' || dragState) return;
+    const red = state.blocks.find(b => b.color === 'red' && !b.exiting);
+    if (!red) return;
+    const t = (state.pulseTime * 0.9) % 1;
+    const ease = t < 0.7 ? (1 - Math.cos((t / 0.7) * Math.PI)) / 2 : 1;
+    const alpha = t < 0.15 ? t / 0.15 : t > 0.85 ? (1 - t) / 0.15 : 1;
+
+    const startX = layout.boardX + (red.x + 1) * layout.cell;
+    const startY = layout.boardY + (red.y + 0.5) * layout.cell;
+    const endY = layout.boardY + 0.15 * layout.cell;
+    const curY = startY + (endY - startY) * ease;
+
+    ctx.save();
+    ctx.globalAlpha = alpha * 0.95;
+
+    // Guide dotted line
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = 4;
+    ctx.setLineDash([6, 6]);
+    ctx.beginPath();
+    ctx.moveTo(startX, startY);
+    ctx.lineTo(startX, endY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Arrow head
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.moveTo(startX, endY - 8);
+    ctx.lineTo(startX - 9, endY + 5);
+    ctx.lineTo(startX + 9, endY + 5);
+    ctx.closePath();
+    ctx.fill();
+
+    // Soft hand pointer badge
+    ctx.font = '28px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'rgba(0,0,0,0.4)';
+    ctx.shadowBlur = 10;
+    ctx.fillText('👆', startX + 8, curY + 18);
+
+    ctx.restore();
+  }
+
+  function render(dt) {
+    state.pulseTime += dt;
+
+    // Timer tick
+    if (state.status === 'playing' && !adActive) {
+      const prevSec = Math.ceil(state.timeLeft);
+      state.timeLeft = Math.max(0, state.timeLeft - dt);
+      const nowSec = Math.ceil(state.timeLeft);
+      if (nowSec !== prevSec) {
+        timerValEl.textContent = formatTime(state.timeLeft);
+        timerCardEl.classList.toggle('warn', state.timeLeft <= 12);
+      }
+      if (state.timeLeft <= 0) {
+        handleFail('time');
+      }
+    }
+
+    // Update blocks animations
+    for (const b of state.blocks) {
+      if (b.spawnDelay > 0) {
+        b.spawnDelay = Math.max(0, b.spawnDelay - dt);
+      } else if (!dragState || dragState.block.id !== b.id) {
+        // Spring snap back to logical position
+        b.vx += (b.x - b.vx) * Math.min(1, dt * 20);
+        b.vy += (b.y - b.vy) * Math.min(1, dt * 20);
+        b.scale += (1 - b.scale) * Math.min(1, dt * 16);
+      }
+      b.shake = Math.max(0, b.shake - dt * 1.4);
+      b.flash = Math.max(0, b.flash - dt * 2.4);
+      if (b.exiting) {
+        b.exitProgress += dt * 3.2;
+      }
+    }
+    state.blocks = state.blocks.filter(b => !(b.exiting && b.exitProgress >= 1));
+
+    // Gates decay
+    for (const g of state.gates) {
+      g.glow = Math.max(0, g.glow - dt * 2.2);
+      g.bounce = Math.max(0, g.bounce - dt * 3.2);
+    }
+
+    // Particles
+    for (const p of state.particles) {
+      p.life += dt;
+      p.vy += 420 * dt;
+      p.vx *= 0.96;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.rot += p.vrot * dt;
+    }
+    state.particles = state.particles.filter(p => p.life < p.maxLife);
+
+    // Popups
+    for (const pp of state.popups) {
+      pp.life += dt;
+      pp.y -= 44 * dt;
+    }
+    state.popups = state.popups.filter(pp => pp.life < pp.maxLife);
+
+    // Screen shake decay
+    state.shakeMag = Math.max(0, state.shakeMag - dt * 28);
+    const sx = state.shakeMag > 0 ? (Math.random() - 0.5) * 2 * state.shakeMag : 0;
+    const sy = state.shakeMag > 0 ? (Math.random() - 0.5) * 2 * state.shakeMag : 0;
+
+    // --- DRAW ---
+    ctx.setTransform(layout.dpr, 0, 0, layout.dpr, 0, 0);
+    ctx.clearRect(0, 0, layout.cssW, layout.cssH);
+
+    ctx.save();
+    ctx.translate(sx, sy);
+
+    // White rounded outer bezel background
+    ctx.fillStyle = '#FFFFFF';
+    roundRect(ctx, 0, 0, layout.cssW, layout.cssH, 24);
+    ctx.fill();
+
+    // Recessed dark navy-slate 6x6 tray
+    ctx.fillStyle = '#1E2438';
+    roundRect(ctx, layout.boardX - 4, layout.boardY - 4, layout.boardSize + 8, layout.boardSize + 8, 16);
+    ctx.fill();
+
+    // Grid cells with subtle alternating bevels
+    for (let y = 0; y < GRID; y++) {
+      for (let x = 0; x < GRID; x++) {
+        const cx = layout.boardX + x * layout.cell + 2;
+        const cy = layout.boardY + y * layout.cell + 2;
+        const cw = layout.cell - 4;
+        ctx.fillStyle = (x + y) % 2 === 0 ? '#2D3552' : '#28304B';
+        roundRect(ctx, cx, cy, cw, cw, 8);
+        ctx.fill();
+      }
+    }
+
+    // Highlight grid softly when placing held block
+    if (state.placingFromHold) {
+      const pulse = 0.08 + 0.08 * Math.sin(state.pulseTime * 7);
+      ctx.fillStyle = `rgba(16, 185, 129, ${pulse})`;
+      roundRect(ctx, layout.boardX, layout.boardY, layout.boardSize, layout.boardSize, 12);
+      ctx.fill();
+    }
+
+    // Draw exit gates around the bezel
+    for (const g of state.gates) drawGate(g);
+
+    // Draw non-dragged blocks first, dragged block on top
+    const draggedId = dragState ? dragState.block.id : -1;
+    for (const b of state.blocks) {
+      if (b.id !== draggedId) drawBlock(b, false);
+    }
+    if (dragState && !dragState.block.exiting) {
+      drawBlock(dragState.block, true);
+    }
+
+    // Tutorial hand overlay (Level 1)
+    drawTutorialHand();
+
+    // Particles
+    for (const p of state.particles) {
+      const a = 1 - p.life / p.maxLife;
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = p.color;
+      if (p.shape === 'circle') {
+        ctx.beginPath();
+        ctx.arc(0, 0, p.size * 0.5, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        roundRect(ctx, -p.size / 2, -p.size / 2, p.size, p.size, 2.5);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // Floating score / combo popups
+    for (const pp of state.popups) {
+      const t = pp.life / pp.maxLife;
+      const a = t < 0.7 ? 1 : (1 - t) / 0.3;
+      const popScale = t < 0.16 ? 0.7 + (t / 0.16) * 0.45 : 1.0;
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.translate(pp.x, pp.y);
+      ctx.scale(popScale, popScale);
+      ctx.font = '900 18px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineWidth = 4.5;
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.85)';
+      ctx.strokeText(pp.text, 0, 0);
+      ctx.fillStyle = pp.color;
+      ctx.fillText(pp.text, 0, 0);
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  let lastFrame = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastFrame) / 1000);
+    lastFrame = now;
+    render(dt);
+    requestAnimationFrame(loop);
+  }
+
+  // Boot!
+  updateSoundUI();
+  loadLevel(state.level);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
